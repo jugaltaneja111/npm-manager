@@ -32,6 +32,7 @@ export const locationFormSchema = z.object({
     }),
   forward_port: portField,
   advanced_config: z.string(),
+  access_list_id: z.number().int().min(0),
 });
 
 export const proxyHostFormSchema = z
@@ -61,6 +62,7 @@ export const emptyLocation = (): ProxyHostFormInput['locations'][number] => ({
   forward_host: '',
   forward_port: '80',
   advanced_config: '',
+  access_list_id: 0,
 });
 
 /** Defaults match NPM's own "Add Proxy Host" dialog. */
@@ -99,6 +101,7 @@ export function formDefaults(host?: ProxyHost): ProxyHostFormInput {
       forward_host: l.forward_host + (l.forward_path ?? ''),
       forward_port: String(l.forward_port),
       advanced_config: l.advanced_config ?? '',
+      access_list_id: l.access_list_id ?? 0,
     })),
   };
 }
@@ -126,6 +129,8 @@ export function toPayload(v: ProxyHostFormOutput): ProxyHostInput {
         forward_port: Number(l.forward_port),
         ...(forward_path ? { forward_path } : {}),
         ...(l.advanced_config ? { advanced_config: l.advanced_config } : {}),
+        // Omitted when 0: NPM 2.15 rejects the key, and on 2.16 leaving it out means "none".
+        ...(l.access_list_id > 0 ? { access_list_id: l.access_list_id } : {}),
       };
     }),
   };

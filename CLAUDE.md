@@ -21,7 +21,7 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 | `npm run dev` / `dev:mesh`                       | Metro on port 8081 for home Wi-Fi (`192.168.0.19`) / Tailscale (`100.64.0.4`). `dev:tunnel` is the fallback |
 | `npm run check`                                  | typecheck + lint + unit tests                                                                               |
 | `npm run typecheck` / `lint` / `test` / `format` | individual checks                                                                                           |
-| `npm run npm-test:up` / `npm-test:down`          | start or stop the disposable NPM 2.15.1 container                                                           |
+| `npm run npm-test:up` / `npm-test:down`          | start or stop the disposable NPM 2.16.0 container                                                           |
 | `npm run seed`                                   | create the admin from `.env` and sample hosts on npm-test (idempotent)                                      |
 | `npm run test:integration`                       | Jest `integration` project (`tests/integration/`) against npm-test                                          |
 
@@ -97,6 +97,7 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   RNTL v14's `render`/`fireEvent` are async, so always `await` them.
 - Server metadata lives in SecureStore rather than AsyncStorage, which avoids a dependency outside the stack. The list is tiny.
 - A bare IP or host typed without a port gets `:81` (NPM's admin port). A dotted hostname without a scheme defaults to https.
+- Production runs NPM 2.16.0 (was 2.15.1), and the app must work with both. Per-location `access_list_id` is sent only when > 0 (2.15 rejects the key).
 - NPM 2.15 API quirks the client must handle (details in `docs/npm-api.md`): no 401s (expired → 400, malformed → 500,
   missing → 404), so refresh proactively from `expires`. `NpmSession.call` retries once after a fresh login on an auth 400 or any 500. 2FA goes through `POST /tokens/2fa`. Login `identity` must be
   the email. The audit log is capped at 100 rows with no paging.

@@ -53,6 +53,32 @@ describe('proxyHostFormSchema', () => {
 });
 
 describe('toPayload', () => {
+  it('keeps a per-path access list (NPM 2.16) and omits it when none, for NPM 2.15', () => {
+    const host = makeHost({
+      locations: [
+        {
+          path: '/admin',
+          forward_scheme: 'http',
+          forward_host: 'a',
+          forward_port: 80,
+          access_list_id: 3,
+        },
+        {
+          path: '/open',
+          forward_scheme: 'http',
+          forward_host: 'b',
+          forward_port: 80,
+          access_list_id: 0,
+        },
+        { path: '/old', forward_scheme: 'http', forward_host: 'c', forward_port: 80 },
+      ],
+    });
+    const [admin, open, old] = toPayload(proxyHostFormSchema.parse(formDefaults(host))).locations;
+    expect(admin).toMatchObject({ path: '/admin', access_list_id: 3 });
+    expect(open).not.toHaveProperty('access_list_id');
+    expect(old).not.toHaveProperty('access_list_id');
+  });
+
   it('round-trips a host through the form unchanged', () => {
     const host = makeHost({
       domain_names: ['a.example.com', 'b.example.com'],

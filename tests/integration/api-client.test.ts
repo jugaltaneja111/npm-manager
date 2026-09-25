@@ -23,7 +23,7 @@ const newSession = (stored: Record<string, string> = {}) =>
 
 describe('auth against npm-test', () => {
   it('reads the version', async () => {
-    expect(versionString(await getHealth(baseUrl))).toMatch(/^2\.15\./);
+    expect(versionString(await getHealth(baseUrl))).toMatch(/^2\.16\./);
   });
 
   it('logs in with email + password and refreshes the token', async () => {

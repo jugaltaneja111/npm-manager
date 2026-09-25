@@ -1,4 +1,7 @@
 import type { ProxyHost } from '@/api/schemas';
+import type { NpmSession } from '@/api/session';
+import { useAccessListOptions } from '@/hooks/use-proxy-hosts';
+import { useActiveSession } from '@/hooks/use-session';
 import { hostTarget } from '@/lib/proxy-host-form';
 
 import {
@@ -50,6 +53,7 @@ export function ProxyHostDetail({
               <Value>
                 {l.forward_scheme}://{l.forward_host}:{l.forward_port}
                 {l.forward_path ?? ''}
+                {l.access_list_id ? <LocationAccessList id={l.access_list_id} /> : null}
               </Value>
             </Row>
           ))}
@@ -58,4 +62,27 @@ export function ProxyHostDetail({
       <CodeSection title="Advanced config" code={host.advanced_config} />
     </DetailPage>
   );
+}
+
+/** " · 🔒 <name>" for a location's access list (NPM 2.16+ per-path lists). */
+function LocationAccessList({ id }: { id: number }) {
+  const active = useActiveSession();
+  return active ? (
+    <AccessListName id={id} serverId={active.server.id} session={active.session} />
+  ) : (
+    ` · access list #${id}`
+  );
+}
+
+function AccessListName({
+  id,
+  serverId,
+  session,
+}: {
+  id: number;
+  serverId: string;
+  session: NpmSession;
+}) {
+  const lists = useAccessListOptions(serverId, session);
+  return ` · 🔒 ${lists.data?.find((a) => a.id === id)?.name ?? `access list #${id}`}`;
 }

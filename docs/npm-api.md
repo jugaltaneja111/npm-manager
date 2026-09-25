@@ -1,6 +1,6 @@
 # Nginx Proxy Manager API: verified notes
 
-Target version: **2.15.1**. Production and the `npm-test` container both run this version.
+Target versions: **2.15.1** and **2.16.0**. Production and the `npm-test` container run 2.16.0 (since 2026-09-25). The app must keep working with 2.15.
 
 Sources:
 
@@ -48,6 +48,21 @@ All paths below are relative to `<server>/api`. The server address is whatever t
   again (`useSaveWithCertificate`).
 - `GET /nginx/certificates/dns-providers` returns 86 providers in 2.15.1, each as `{ id, name, credentials }`.
   `credentials` is the ini template the app pre-fills.
+
+## Changes in 2.16.0 (checked against the `v2.15.1...v2.16.0` source diff and the npm-test container)
+
+- **Per-path access lists:** each proxy host `locations[]` item takes an optional `access_list_id`. 2.15 has
+  `additionalProperties: false` without it, so the app only sends the key when it is > 0. On 2.16, leaving it
+  out means "none". Integration test: `proxy-hosts.test.ts` › per-path access list.
+- **401 now exists:** `TokenRevokedError` (401, "Token was issued before the password was changed") for a
+  token older than the user's last password change. `isAuthFailure` already treats 401 as auth, so the session
+  logs in again once with the saved password. If the password changed, that fails with "Invalid email or password".
+- Permission denials now return **403** instead of 404.
+- New read-only log endpoints (admin only), not used by the app yet:
+  - `GET /api/logs/sources`
+  - `GET /api/logs/tail?type=system|letsencrypt|host&host_type=proxy|redirection|dead|stream&host_id=&channel=access|error&lines=1..1000&level=&search=`
+  - `GET /api/nginx/proxy-hosts/:id/logs?type=access|error` → `{ logs: string }` (last 1000 lines).
+- Audit log sorting parameters were removed (the app never used them). Certbot is updated to 5.8.0; some DNS plugins changed.
 
 ## Errors
 

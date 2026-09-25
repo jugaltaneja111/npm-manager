@@ -89,6 +89,10 @@ export function ProxyHostForm({
   const withCert = useSaveWithCertificate(serverId, session);
   const submitState = useSubmitState();
   const accessLists = useAccessListOptions(serverId, session);
+  const accessOptions = [
+    { value: 0, label: 'Publicly Accessible' },
+    ...(accessLists.data ?? []).map((a) => ({ value: a.id, label: a.name })),
+  ];
   const [tab, setTab] = useState<Tab>('details');
 
   const {
@@ -204,10 +208,7 @@ export function ProxyHostForm({
                   <SelectBox
                     label="Access List"
                     value={field.value}
-                    options={[
-                      { value: 0, label: 'Publicly Accessible' },
-                      ...(accessLists.data ?? []).map((a) => ({ value: a.id, label: a.name })),
-                    ]}
+                    options={accessOptions}
                     onChange={field.onChange}
                   />
                 )}
@@ -238,6 +239,7 @@ export function ProxyHostForm({
                   index={index}
                   errors={errors}
                   initiallyAdvanced={!!f.advanced_config}
+                  accessOptions={accessOptions}
                   onDelete={() => locations.remove(index)}
                 />
               ))}
@@ -306,12 +308,14 @@ function LocationCard({
   index,
   errors,
   initiallyAdvanced,
+  accessOptions,
   onDelete,
 }: {
   control: Control<ProxyHostFormInput, unknown, ProxyHostFormOutput>;
   index: number;
   errors: FieldErrors<ProxyHostFormInput>;
   initiallyAdvanced: boolean;
+  accessOptions: { value: number; label: string }[];
   onDelete: () => void;
 }) {
   const theme = useTheme();
@@ -398,6 +402,20 @@ function LocationCard({
         error={err?.forward_port?.message}
         keyboardType="number-pad"
         placeholder="80"
+      />
+      <Controller
+        control={control}
+        name={`locations.${index}.access_list_id`}
+        render={({ field }) => (
+          <SelectBox
+            label="Access List"
+            accessibilityLabel={`Location ${n} Access List`}
+            value={field.value}
+            options={accessOptions}
+            onChange={field.onChange}
+            hint="Per-path access lists need NPM 2.16 or later."
+          />
+        )}
       />
       <Pressable
         onPress={onDelete}

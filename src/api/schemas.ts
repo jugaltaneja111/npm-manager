@@ -70,6 +70,8 @@ export const locationSchema = z.object({
   forward_port: z.number(),
   forward_path: z.string().optional(),
   advanced_config: z.string().optional(),
+  /** Per-path access list, NPM 2.16+. 2.15 rejects the key, so it's only sent when set. */
+  access_list_id: z.number().optional(),
 });
 export type Location = z.infer<typeof locationSchema>;
 

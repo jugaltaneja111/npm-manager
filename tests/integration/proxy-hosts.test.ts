@@ -79,8 +79,8 @@ describe('proxy hosts against npm-test', () => {
               forward_scheme: 'http',
               forward_host: '192.168.0.51',
               forward_port: '3000',
-              forward_path: '',
               advanced_config: '',
+              access_list_id: 0,
             },
           ],
         }),
@@ -120,6 +120,53 @@ describe('proxy hosts against npm-test', () => {
     createdId = null;
     const gone = await getProxyHost(session, created.id).catch((e) => e);
     expect(gone).toMatchObject({ status: 404 });
+  });
+
+  it('keeps a per-path access list through an edit in the app (NPM 2.16+)', async () => {
+    const [acl] = await listAccessLists(session);
+    const domain = `acl-${DOMAIN}`;
+    const created = await createProxyHost(
+      session,
+      toPayload(
+        proxyHostFormSchema.parse({
+          ...formDefaults(),
+          domains: domain,
+          forward_host: '192.168.0.50',
+          forward_port: '8080',
+          locations: [
+            {
+              path: '/admin',
+              forward_scheme: 'http',
+              forward_host: 'admin',
+              forward_port: '80',
+              advanced_config: '',
+              access_list_id: acl.id,
+            },
+          ],
+        }),
+      ),
+    );
+    try {
+      expect(created.locations[0]).toMatchObject({ path: '/admin', access_list_id: acl.id });
+      // Editing something else in the app must not drop it.
+      const form = formDefaults(created);
+      const updated = await updateProxyHost(
+        session,
+        created.id,
+        toPayload(proxyHostFormSchema.parse({ ...form, forward_port: '9090' })),
+      );
+      expect(updated.locations[0]).toMatchObject({ access_list_id: acl.id });
+      // Choosing "Publicly Accessible" clears it.
+      form.locations[0].access_list_id = 0;
+      const cleared = await updateProxyHost(
+        session,
+        created.id,
+        toPayload(proxyHostFormSchema.parse(form)),
+      );
+      expect(cleared.locations[0].access_list_id ?? 0).toBe(0);
+    } finally {
+      await deleteProxyHost(session, created.id).catch(() => {});
+    }
   });
 
   it('reports a duplicate domain as a readable error', async () => {

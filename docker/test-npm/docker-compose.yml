@@ -9,7 +9,7 @@ name: npm-test
 
 services:
   npm-test:
-    image: jc21/nginx-proxy-manager:2.15.1 # pinned to match production
+    image: jc21/nginx-proxy-manager:2.16.0 # pinned to match production
     container_name: npm-test
     restart: unless-stopped
     ports:
