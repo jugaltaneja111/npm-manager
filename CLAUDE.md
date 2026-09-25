@@ -69,6 +69,11 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 - Host forms (proxy, redirection, 404) can request a new Let's Encrypt certificate inline: picker value
   `NEW_CERTIFICATE` (-1) plus `le_*` form fields, validated by `newCertificateRules`, saved via
   `useSaveWithCertificate` (certificate first, then host). `sslPayload` throws if -1 ever reaches the API.
+- The proxy host form mirrors NPM's web dialog (user request): `components/web-form.tsx` (FormCard, FormTabs,
+  BoxTextField, SelectBox, BoundSwitch, FormFooter) and `components/ssl-tab.tsx`. Tabs are Details / Custom
+  Locations / SSL / gear (Advanced); a failed validation jumps to the first tab with an error and marks it red.
+  A location's "Forward Hostname / IP" takes `host/path` like NPM's UI; `splitHostPath` splits it for the API.
+  Redirection / 404 / stream forms still use the grouped iOS `Section` style.
 - App lock: `expo-local-authentication` with passcode fallback. It locks at launch and after 60s in the
   background, and covers content while the app is inactive (app switcher). **Face ID does not work in
   Expo Go on iOS** (Expo docs); there it falls back to the passcode. The `faceIDPermission` plugin config

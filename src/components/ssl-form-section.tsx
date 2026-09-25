@@ -34,29 +34,18 @@ export function SslFormSection<T extends FieldValues>({
   flags?: boolean;
   children?: React.ReactNode;
 }) {
-  const certs = useCertificateOptions(serverId, session);
   const cert = useController({ control, name: 'certificate_id' as Path<T> });
   const hsts = useWatch({ control, name: 'hsts_enabled' as Path<T> }) as boolean | undefined;
   const leChallenge = useWatch({ control, name: 'le_challenge' as Path<T> }) as string | undefined;
   const certificateId = cert.field.value as number;
   const isNew = certificateId === NEW_CERTIFICATE;
   const hasCert = certificateId > 0 || isNew;
-
-  const options = [
-    { value: 0, label: 'None' },
-    // Streams can't request certificates inline (NPM's stream form doesn't either).
-    ...(flags ? [{ value: NEW_CERTIFICATE, label: "＋ New Let's Encrypt certificate" }] : []),
-    ...(certs.data ?? []).map((c) => {
-      const ms = parseNpmDate(c.expires_on);
-      const days = ms !== null ? daysUntil(ms) : null;
-      const suffix = days === null ? '' : days < 0 ? ' (expired)' : ` (${days}d left)`;
-      return { value: c.id, label: `${c.nice_name || c.domain_names.join(', ')}${suffix}` };
-    }),
-  ];
-  // Keep the current selection visible even before the list has loaded.
-  if (certificateId > 0 && !options.some((o) => o.value === certificateId)) {
-    options.push({ value: certificateId, label: currentCertificateName ?? `#${certificateId}` });
-  }
+  // Streams can't request certificates inline (NPM's stream form doesn't either).
+  const options = useCertificatePickerOptions(serverId, session, {
+    allowNew: flags,
+    currentId: certificateId,
+    currentName: currentCertificateName,
+  });
 
   return (
     <Section
@@ -95,6 +84,35 @@ export function SslFormSection<T extends FieldValues>({
       {children}
     </Section>
   );
+}
+
+/** Picker choices: None, optionally "new Let's Encrypt", then existing certificates with days left. */
+export function useCertificatePickerOptions(
+  serverId: string,
+  session: NpmSession,
+  {
+    allowNew,
+    newLabel = "＋ New Let's Encrypt certificate",
+    currentId,
+    currentName,
+  }: { allowNew: boolean; newLabel?: string; currentId: number; currentName?: string },
+) {
+  const certs = useCertificateOptions(serverId, session);
+  const options = [
+    { value: 0, label: 'None' },
+    ...(allowNew ? [{ value: NEW_CERTIFICATE, label: newLabel }] : []),
+    ...(certs.data ?? []).map((c) => {
+      const ms = parseNpmDate(c.expires_on);
+      const days = ms !== null ? daysUntil(ms) : null;
+      const suffix = days === null ? '' : days < 0 ? ' (expired)' : ` (${days}d left)`;
+      return { value: c.id, label: `${c.nice_name || c.domain_names.join(', ')}${suffix}` };
+    }),
+  ];
+  // Keep the current selection visible even before the list has loaded.
+  if (currentId > 0 && !options.some((o) => o.value === currentId)) {
+    options.push({ value: currentId, label: currentName ?? `#${currentId}` });
+  }
+  return options;
 }
 
 /** Switch bound to a boolean form field; shows "off" while disabled. */

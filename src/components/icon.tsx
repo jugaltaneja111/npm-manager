@@ -12,6 +12,7 @@ const ICONS = {
   info: { ios: 'info.circle', android: 'info', glyph: 'ⓘ' },
   check: { ios: 'checkmark', android: 'check', glyph: '✓' },
   chevron: { ios: 'chevron.right', android: 'chevron_right', glyph: '›' },
+  chevronDown: { ios: 'chevron.down', android: 'expand_more', glyph: '⌄' },
   lock: { ios: 'lock.fill', android: 'lock', glyph: '🔒' },
   dashboard: { ios: 'square.grid.2x2', android: 'grid_view', glyph: '▦' },
   proxy: { ios: 'arrow.left.arrow.right', android: 'swap_horiz', glyph: '⇄' },

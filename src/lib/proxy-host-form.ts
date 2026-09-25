@@ -22,9 +22,15 @@ export { parseDomains } from './form-fields';
 export const locationFormSchema = z.object({
   path: z.string().trim().min(1, 'Enter a path, e.g. /api'),
   forward_scheme: z.enum(['http', 'https']),
-  forward_host: z.string().trim().min(1, 'Enter a host'),
+  /** Host with an optional path, as in NPM's web form: `10.0.0.1/path/`. */
+  forward_host: z
+    .string()
+    .trim()
+    .min(1, 'Enter a host')
+    .refine((v) => !v.startsWith('/'), {
+      message: 'Start with the host, e.g. 10.0.0.1/path/',
+    }),
   forward_port: portField,
-  forward_path: z.string(),
   advanced_config: z.string(),
 });
 
@@ -54,7 +60,6 @@ export const emptyLocation = (): ProxyHostFormInput['locations'][number] => ({
   forward_scheme: 'http',
   forward_host: '',
   forward_port: '80',
-  forward_path: '',
   advanced_config: '',
 });
 
@@ -91,9 +96,8 @@ export function formDefaults(host?: ProxyHost): ProxyHostFormInput {
     locations: host.locations.map((l) => ({
       path: l.path,
       forward_scheme: l.forward_scheme,
-      forward_host: l.forward_host,
+      forward_host: l.forward_host + (l.forward_path ?? ''),
       forward_port: String(l.forward_port),
-      forward_path: l.forward_path ?? '',
       advanced_config: l.advanced_config ?? '',
     })),
   };
@@ -113,15 +117,24 @@ export function toPayload(v: ProxyHostFormOutput): ProxyHostInput {
     caching_enabled: v.caching_enabled,
     allow_websocket_upgrade: v.allow_websocket_upgrade,
     advanced_config: v.advanced_config,
-    locations: v.locations.map((l) => ({
-      path: l.path,
-      forward_scheme: l.forward_scheme,
-      forward_host: l.forward_host,
-      forward_port: Number(l.forward_port),
-      ...(l.forward_path.trim() ? { forward_path: l.forward_path.trim() } : {}),
-      ...(l.advanced_config ? { advanced_config: l.advanced_config } : {}),
-    })),
+    locations: v.locations.map((l) => {
+      const [forward_host, forward_path] = splitHostPath(l.forward_host);
+      return {
+        path: l.path,
+        forward_scheme: l.forward_scheme,
+        forward_host,
+        forward_port: Number(l.forward_port),
+        ...(forward_path ? { forward_path } : {}),
+        ...(l.advanced_config ? { advanced_config: l.advanced_config } : {}),
+      };
+    }),
   };
+}
+
+/** `10.0.0.1/path/` → ['10.0.0.1', '/path/'] (NPM's API keeps them apart). */
+export function splitHostPath(value: string): [string, string] {
+  const slash = value.indexOf('/');
+  return slash < 0 ? [value, ''] : [value.slice(0, slash), value.slice(slash)];
 }
 
 export type { SslFilter, StatusFilter } from './resource-filter';

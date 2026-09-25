@@ -139,22 +139,22 @@ export function Segmented<T extends string>({
   );
 }
 
+export type PickerOption<T> = { value: T; label: string };
+
 /**
- * Row showing the current choice. Tapping opens the native action sheet on iOS and a list dialog
- * elsewhere (ActionSheetIOS doesn't exist on Android).
+ * Opens a list of choices: the native action sheet on iOS, our own list dialog elsewhere
+ * (ActionSheetIOS doesn't exist on Android). Render `dialog` somewhere in the component.
  */
-export function PickerRow<T extends string | number>({
+export function usePicker<T extends string | number>({
   label,
   value,
   options,
   onChange,
-  disabled,
 }: {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: PickerOption<T>[];
   onChange: (value: T) => void;
-  disabled?: boolean;
 }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
@@ -172,6 +172,58 @@ export function PickerRow<T extends string | number>({
       },
     );
   };
+  const dialog = open ? (
+    <Modal transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
+        <View style={[styles.sheet, { backgroundColor: theme.backgroundElement }]}>
+          <Text style={[styles.sheetTitle, { color: theme.textSecondary }]}>{label}</Text>
+          <ScrollView>
+            {options.map((o) => (
+              <Pressable
+                key={String(o.value)}
+                onPress={() => {
+                  setOpen(false);
+                  onChange(o.value);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: o.value === value }}
+                style={[styles.option, { borderTopColor: theme.backgroundSelected }]}>
+                <Text style={[styles.optionText, { color: theme.text }]}>{o.label}</Text>
+                {o.value === value && <Text style={{ color: theme.tint }}>✓</Text>}
+              </Pressable>
+            ))}
+          </ScrollView>
+          <Pressable
+            onPress={() => setOpen(false)}
+            accessibilityRole="button"
+            style={[styles.option, { borderTopColor: theme.backgroundSelected }]}>
+            <Text style={[styles.optionText, { color: theme.tint, fontWeight: '600' }]}>
+              Cancel
+            </Text>
+          </Pressable>
+        </View>
+      </Pressable>
+    </Modal>
+  ) : null;
+  return { show, dialog, current };
+}
+
+/** Row showing the current choice; tapping opens the picker (see usePicker). */
+export function PickerRow<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: T;
+  options: PickerOption<T>[];
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  const { show, dialog, current } = usePicker({ label, value, options, onChange });
   return (
     <>
       <Pressable
@@ -188,39 +240,7 @@ export function PickerRow<T extends string | number>({
           {current} ▾
         </Text>
       </Pressable>
-      {open && (
-        <Modal transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-          <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-            <View style={[styles.sheet, { backgroundColor: theme.backgroundElement }]}>
-              <Text style={[styles.sheetTitle, { color: theme.textSecondary }]}>{label}</Text>
-              <ScrollView>
-                {options.map((o) => (
-                  <Pressable
-                    key={String(o.value)}
-                    onPress={() => {
-                      setOpen(false);
-                      onChange(o.value);
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: o.value === value }}
-                    style={[styles.option, { borderTopColor: theme.backgroundSelected }]}>
-                    <Text style={[styles.optionText, { color: theme.text }]}>{o.label}</Text>
-                    {o.value === value && <Text style={{ color: theme.tint }}>✓</Text>}
-                  </Pressable>
-                ))}
-              </ScrollView>
-              <Pressable
-                onPress={() => setOpen(false)}
-                accessibilityRole="button"
-                style={[styles.option, { borderTopColor: theme.backgroundSelected }]}>
-                <Text style={[styles.optionText, { color: theme.tint, fontWeight: '600' }]}>
-                  Cancel
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Modal>
-      )}
+      {dialog}
     </>
   );
 }

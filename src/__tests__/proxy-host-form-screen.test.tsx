@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { ActionSheetIOS } from 'react-native';
 
 import { NpmSession } from '@/api/session';
 import { ProxyHostForm } from '@/components/proxy-host-form';
@@ -29,15 +30,35 @@ const lists = {
 };
 
 beforeEach(() => queryClient.clear());
+afterEach(() => jest.restoreAllMocks());
 
 describe('ProxyHostForm', () => {
   it('validates before sending anything', async () => {
     const { calls } = mockFetch(lists);
     await renderForm();
-    await fireEvent.press(screen.getByText('Create proxy host'));
+    await fireEvent.press(screen.getByText('Save'));
     expect(await screen.findByText('Add at least one domain name')).toBeTruthy();
     expect(screen.getByText('Enter the forward host or IP')).toBeTruthy();
     expect(calls.filter((c) => c.key.startsWith('POST'))).toHaveLength(0);
+  });
+
+  it('jumps to the tab with the problem and marks it', async () => {
+    mockFetch(lists);
+    await renderForm();
+    await fireEvent.press(screen.getByLabelText('SSL'));
+    await fireEvent.press(screen.getByText('Save'));
+    expect(await screen.findByText('Add at least one domain name')).toBeTruthy();
+    expect(screen.getByLabelText('Details, has errors')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Domain Names'), 'a.example.com');
+    await fireEvent.changeText(screen.getByLabelText('Forward Hostname / IP'), 'h');
+    await fireEvent.changeText(screen.getByLabelText('Forward Port'), '80');
+    await fireEvent.press(screen.getByLabelText('Custom Locations'));
+    await fireEvent.press(screen.getByText('Add Location'));
+    await fireEvent.press(screen.getByLabelText('Details'));
+    await fireEvent.press(screen.getByText('Save'));
+    expect(await screen.findByText('Enter a path, e.g. /api')).toBeTruthy();
+    expect(screen.getByLabelText('Custom Locations (1), has errors')).toBeTruthy();
   });
 
   it('creates a host with the exact payload NPM expects', async () => {
@@ -47,19 +68,24 @@ describe('ProxyHostForm', () => {
       'POST /nginx/proxy-hosts': { status: 201, body: makeHost({ id: 9 }) },
       'GET /nginx/proxy-hosts': { body: [] },
     });
+    // The only picker used here is Scheme: choose "https".
+    jest
+      .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
+      .mockImplementation((_o, cb) => (cb as (i: number) => void)(1));
     await renderForm({ onDone });
     await fireEvent.changeText(
-      screen.getByLabelText('Domain names'),
+      screen.getByLabelText('Domain Names'),
       'New.example.com\nwww.example.com',
     );
-    await fireEvent.changeText(screen.getByLabelText('Forward host'), '192.168.0.50');
-    await fireEvent.changeText(screen.getByLabelText('Forward port'), '3000');
-    await fireEvent.press(screen.getByLabelText('Forward scheme: https'));
-    await fireEvent(screen.getByLabelText('Websockets support'), 'valueChange', true);
-    await fireEvent.press(screen.getByText('+ Add location'));
+    await fireEvent.press(screen.getByLabelText('Scheme: http'));
+    await fireEvent.changeText(screen.getByLabelText('Forward Hostname / IP'), '192.168.0.50');
+    await fireEvent.changeText(screen.getByLabelText('Forward Port'), '3000');
+    await fireEvent(screen.getByLabelText('Websockets Support'), 'valueChange', true);
+    await fireEvent.press(screen.getByLabelText('Custom Locations'));
+    await fireEvent.press(screen.getByText('Add Location'));
     await fireEvent.changeText(screen.getByLabelText('Location 1 Path'), '/api');
-    await fireEvent.changeText(screen.getByLabelText('Location 1 Host'), 'api');
-    await fireEvent.press(screen.getByText('Create proxy host'));
+    await fireEvent.changeText(screen.getByLabelText('Location 1 Host'), 'api/v1/');
+    await fireEvent.press(screen.getByText('Save'));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(calls.find((c) => c.key === 'POST /nginx/proxy-hosts')?.body).toEqual({
@@ -79,7 +105,15 @@ describe('ProxyHostForm', () => {
       caching_enabled: false,
       allow_websocket_upgrade: true,
       advanced_config: '',
-      locations: [{ path: '/api', forward_scheme: 'http', forward_host: 'api', forward_port: 80 }],
+      locations: [
+        {
+          path: '/api',
+          forward_scheme: 'http',
+          forward_host: 'api',
+          forward_port: 80,
+          forward_path: '/v1/',
+        },
+      ],
     });
   });
 
@@ -94,7 +128,7 @@ describe('ProxyHostForm', () => {
       'GET /nginx/proxy-hosts': { body: [] },
     });
     await renderForm({ host: makeHost(), onDone });
-    await fireEvent.press(screen.getByText('Save changes'));
+    await fireEvent.press(screen.getByText('Save'));
     expect(await screen.findByText('app.example.com is already in use')).toBeTruthy();
     expect(onDone).not.toHaveBeenCalled();
   });

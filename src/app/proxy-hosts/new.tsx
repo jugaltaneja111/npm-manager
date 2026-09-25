@@ -11,6 +11,7 @@ export default function NewProxyHostScreen() {
       serverId={active.server.id}
       session={active.session}
       onDone={() => goBackOr('/proxy-hosts')}
+      onCancel={() => goBackOr('/proxy-hosts')}
     />
   );
 }

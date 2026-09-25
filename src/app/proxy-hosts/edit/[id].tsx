@@ -28,6 +28,7 @@ function Edit({ serverId, session }: { serverId: string; session: NpmSession }) 
       session={session}
       host={host}
       onDone={() => goBackOr('/proxy-hosts')}
+      onCancel={() => goBackOr('/proxy-hosts')}
     />
   );
 }

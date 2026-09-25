@@ -55,7 +55,7 @@ export default function RootLayout() {
                   <Stack.Screen
                     key={`${base}-new`}
                     name={`${base}/new`}
-                    options={{ title: `New ${singular}`, ...modal }}
+                    options={{ title: `Add ${singular}`, ...modal }}
                   />,
                   <Stack.Screen
                     key={`${base}-edit`}

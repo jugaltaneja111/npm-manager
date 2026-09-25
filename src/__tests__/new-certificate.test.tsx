@@ -88,10 +88,11 @@ describe('proxy host form with a new certificate', () => {
   afterEach(() => jest.restoreAllMocks());
 
   const fillAndChooseNew = async () => {
-    await fireEvent.changeText(screen.getByLabelText('Domain names'), 'new.example.com');
-    await fireEvent.changeText(screen.getByLabelText('Forward host'), '192.168.0.50');
-    await fireEvent.changeText(screen.getByLabelText('Forward port'), '8080');
-    await fireEvent.press(screen.getByLabelText('Certificate: None'));
+    await fireEvent.changeText(screen.getByLabelText('Domain Names'), 'new.example.com');
+    await fireEvent.changeText(screen.getByLabelText('Forward Hostname / IP'), '192.168.0.50');
+    await fireEvent.changeText(screen.getByLabelText('Forward Port'), '8080');
+    await fireEvent.press(screen.getByLabelText('SSL'));
+    await fireEvent.press(screen.getByLabelText('SSL Certificate: None'));
     await fireEvent(await screen.findByLabelText('Force SSL'), 'valueChange', true);
   };
   const renderForm = (onDone = jest.fn()) =>
@@ -110,8 +111,8 @@ describe('proxy host form with a new certificate', () => {
     });
     await renderForm(onDone);
     await fillAndChooseNew();
-    expect(screen.getByText(/Requested for this host's domains when you save/)).toBeTruthy();
-    await fireEvent.press(screen.getByText('Create proxy host'));
+    expect(screen.getByText(/requested for this host's domains when you save/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save'));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
 
     const posts = calls.filter((c) => c.key.startsWith('POST'));
@@ -141,7 +142,7 @@ describe('proxy host form with a new certificate', () => {
     });
     await renderForm(onDone);
     await fillAndChooseNew();
-    await fireEvent.press(screen.getByText('Create proxy host'));
+    await fireEvent.press(screen.getByText('Save'));
     expect(await screen.findByText('Some challenges have failed.')).toBeTruthy();
     expect(calls.some((c) => c.key === 'POST /nginx/proxy-hosts')).toBe(false);
     expect(onDone).not.toHaveBeenCalled();
@@ -159,14 +160,14 @@ describe('proxy host form with a new certificate', () => {
     });
     await renderForm(onDone);
     await fillAndChooseNew();
-    await fireEvent.press(screen.getByText('Create proxy host'));
+    await fireEvent.press(screen.getByText('Save'));
     expect(
       await screen.findByText(
         /already in use\. The new certificate was issued and is now selected/,
       ),
     ).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('Create proxy host'));
+    await fireEvent.press(screen.getByText('Save'));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(calls.filter((c) => c.key === 'POST /nginx/certificates')).toHaveLength(1);
     expect(
