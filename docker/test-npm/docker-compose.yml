@@ -7,7 +7,7 @@ services:
   npm-test:
     image: jc21/nginx-proxy-manager:2.15.1 # pinned to match production
     container_name: npm-test
-    restart: 'no'
+    restart: unless-stopped
     ports:
       - '8480:80'
       - '8444:443'

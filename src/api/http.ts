@@ -1,0 +1,95 @@
+import type { z } from 'zod';
+
+import { ApiError, SchemaError } from './errors';
+import { errorBodySchema } from './schemas';
+
+export const DEFAULT_TIMEOUT_MS = 15_000;
+
+export type RequestOptions<T> = {
+  baseUrl: string;
+  /** Path under `/api`, e.g. `/nginx/proxy-hosts`. */
+  path: string;
+  schema: z.ZodType<T>;
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  body?: unknown;
+  token?: string;
+  query?: Record<string, string | undefined>;
+  timeoutMs?: number;
+};
+
+/**
+ * Single low-level request to NPM. Never logs headers, tokens or bodies.
+ * Throws ApiError (network/timeout/http/auth) or SchemaError.
+ */
+export async function request<T>(opts: RequestOptions<T>): Promise<T> {
+  const { baseUrl, path, schema, method = 'GET', body, token, query } = opts;
+  const url = new URL(`${baseUrl}/api${path}`);
+  for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined) url.searchParams.set(k, v);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+
+  let res: Response;
+  try {
+    res = await fetch(url.toString(), {
+      method,
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    if (controller.signal.aborted) {
+      throw new ApiError(
+        'timeout',
+        `No response from ${url.host} after ${Math.round((opts.timeoutMs ?? DEFAULT_TIMEOUT_MS) / 1000)}s.`,
+      );
+    }
+    throw new ApiError(
+      'network',
+      `Can't reach ${url.host}. Check the address and that this device is on the same network.`,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const text = await res.text();
+  let json: unknown = undefined;
+  if (text) {
+    try {
+      json = JSON.parse(text);
+    } catch {
+      // A non-JSON reply usually means the address points at something that isn't the NPM admin port.
+      throw new ApiError(
+        'http',
+        res.ok
+          ? `${url.host} did not answer like Nginx Proxy Manager. Is this the admin port (usually 81)?`
+          : `${url.host} returned HTTP ${res.status}. Is this the NPM admin port (usually 81)?`,
+        res.status,
+      );
+    }
+  }
+
+  if (!res.ok) {
+    const parsed = errorBodySchema.safeParse(json);
+    const message = parsed.success ? parsed.data.error.message : `HTTP ${res.status}`;
+    throw new ApiError(isAuthFailure(res.status, message) ? 'auth' : 'http', message, res.status);
+  }
+
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) throw new SchemaError(path, parsed.error);
+  return parsed.data;
+}
+
+/**
+ * NPM 2.15 never sends 401: bad credentials and expired tokens are 400 AuthErrors, see docs/npm-api.md.
+ * We recognise them by message.
+ */
+export function isAuthFailure(status: number, message: string): boolean {
+  if (status === 401) return true;
+  if (status !== 400) return false;
+  return /invalid email or password|token|invalid verification code/i.test(message);
+}

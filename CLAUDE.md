@@ -29,8 +29,15 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 
 - `src/app/`: expo-router routes only. Tests do **not** go here, or they'd become routes.
 - `src/__tests__/`: unit/component tests (jest-expo/ios + RNTL).
-- `src/lib/`: shared non-UI helpers (query client). `src/constants/theme.ts` holds colours and spacing.
-- `src/api/` (Phase 2): the fetch wrapper plus one module per resource, with zod schemas.
+- `src/api/`: `http.ts` (the single fetch wrapper: timeout, error normalisation, zod validation), `auth.ts`
+  (health/login/2FA/refresh), `session.ts` (`NpmSession`: per-server token lifecycle), `schemas.ts`, `url.ts`
+  (address normalisation), and one module per resource (`hosts.ts`, `certificates.ts`, `reports.ts`).
+- `src/storage/secrets.ts`: SecureStore wrapper plus `memoryStore` for tests. Keys are `srv_<id>_password` and `srv_<id>_token`.
+- `src/store/servers.ts`: Zustand store for server metadata and the active id, persisted to SecureStore (`servers_v1`).
+  It never holds the password.
+- `src/hooks/`: `useActiveSession`, `useDashboard`, `useTwoFactorPrompt` (iOS `Alert.prompt`).
+- `src/lib/`: pure helpers (query client, dates, dashboard maths). `src/components/`: shared UI.
+- Query keys always start with `['server', serverId, ...]` so a server's cache can be dropped in one go.
 - `scripts/seed-test-npm.ts`: runs with Node's native TS stripping (Node ≥ 22.18). Only erasable TS syntax is allowed there.
 - `docker/test-npm/`: compose file for the test instance. `data/` and `letsencrypt/` are gitignored.
 
@@ -38,6 +45,8 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 
 - Jest runs two projects in `jest.config.js`: `unit` (default `npm test`) and `integration` (needs npm-test running).
 - `babel.config.js` is added explicitly, because Jest needs it to transform RN's Flow sources.
+- Server metadata lives in SecureStore rather than AsyncStorage, which avoids a dependency outside the stack. The list is tiny.
+- A bare IP or host typed without a port gets `:81` (NPM's admin port). A dotted hostname without a scheme defaults to https.
 - NPM 2.15 API quirks the client must handle (details in `docs/npm-api.md`): no 401s (expired → 400, malformed → 500,
-  missing → 404), so refresh proactively from `expires`. 2FA goes through `POST /tokens/2fa`. Login `identity` must be
+  missing → 404), so refresh proactively from `expires`. `NpmSession.call` retries once after a fresh login on an auth 400 or any 500. 2FA goes through `POST /tokens/2fa`. Login `identity` must be
   the email. The audit log is capped at 100 rows with no paging.

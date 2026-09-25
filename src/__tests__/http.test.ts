@@ -1,0 +1,72 @@
+import { ApiError, SchemaError } from '@/api/errors';
+import { isAuthFailure, request } from '@/api/http';
+import { healthSchema } from '@/api/schemas';
+
+import { mockFetch, npmError } from './test-utils';
+
+const baseUrl = 'http://192.168.0.19:8181';
+const get = () => request({ baseUrl, path: '/', schema: healthSchema });
+
+describe('request', () => {
+  it('parses a valid response', async () => {
+    mockFetch({
+      'GET /': {
+        body: { status: 'OK', setup: true, version: { major: 2, minor: 15, revision: 1 } },
+      },
+    });
+    await expect(get()).resolves.toMatchObject({ version: { minor: 15 } });
+  });
+
+  it('maps fetch failures to a readable network error', async () => {
+    mockFetch({ 'GET /': { throws: new TypeError('Network request failed') } });
+    await expect(get()).rejects.toMatchObject({
+      kind: 'network',
+      message: expect.stringContaining("Can't reach 192.168.0.19:8181"),
+    });
+  });
+
+  it('explains a non-JSON reply (wrong port)', async () => {
+    mockFetch({ 'GET /': { raw: '<html>hello</html>' } });
+    await expect(get()).rejects.toMatchObject({
+      kind: 'http',
+      message: expect.stringContaining('admin port'),
+    });
+  });
+
+  it('uses the NPM error message and classifies auth failures', async () => {
+    mockFetch({ 'GET /': npmError(400, 'Invalid email or password') });
+    const err = await get().catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ kind: 'auth', status: 400, message: 'Invalid email or password' });
+  });
+
+  it('throws SchemaError with issue paths when the shape is wrong', async () => {
+    mockFetch({ 'GET /': { body: { status: 'OK', setup: 'yes' } } });
+    const err = await get().catch((e) => e);
+    expect(err).toBeInstanceOf(SchemaError);
+    expect(err.issues.join(' ')).toMatch(/setup/);
+  });
+
+  it('sends the bearer token', async () => {
+    const { calls } = mockFetch({
+      'GET /': {
+        body: { status: 'OK', setup: true, version: { major: 2, minor: 15, revision: 1 } },
+      },
+    });
+    await request({ baseUrl, path: '/', schema: healthSchema, token: 'abc' });
+    expect(calls[0].auth).toBe('Bearer abc');
+  });
+});
+
+describe('isAuthFailure', () => {
+  it.each([
+    [400, 'Invalid email or password', true],
+    [400, 'Token has expired', true],
+    [400, 'Invalid verification code', true],
+    [401, 'whatever', true],
+    [400, "data must have required property 'forward_host'", false],
+    [403, 'Permission Denied', false],
+  ])('%i %s -> %p', (status, message, expected) => {
+    expect(isAuthFailure(status, message)).toBe(expected);
+  });
+});
