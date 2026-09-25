@@ -1,0 +1,19 @@
+# Disposable Nginx Proxy Manager for integration tests and seeding.
+# Completely separate from the production `nginx-proxy-manager` container:
+# own name, own ports, own volumes (gitignored). Safe to `down` and wipe.
+name: npm-test
+
+services:
+  npm-test:
+    image: jc21/nginx-proxy-manager:2.15.1 # pinned to match production
+    container_name: npm-test
+    restart: 'no'
+    ports:
+      - '8081:80'
+      - '8444:443'
+      - '8181:81' # admin UI + API
+    environment:
+      DISABLE_IPV6: 'true'
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt

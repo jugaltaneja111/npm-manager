@@ -1,0 +1,138 @@
+# Nginx Proxy Manager API: verified notes
+
+Target version: **2.15.1**. Production and the `npm-test` container both run this version.
+
+Sources:
+
+- NPM source at tag `v2.15.1`: `backend/routes/**`, `backend/internal/token.js`, `backend/lib/error.js`, `backend/setup.js`, and the JSON schemas in `backend/schema/**`. 2.15 ships a full OpenAPI document at `backend/schema/swagger.json`, and every request body there is validated with `additionalProperties: false`.
+- Live responses from `npm-test` (`http://127.0.0.1:8181`), captured 2026-09-25 after `npm run seed`.
+
+All paths below are relative to `<server>/api`. The server address is whatever the user typed: LAN IP (`http://192.168.0.19:81`), Tailscale IP (`http://100.64.0.4:81`) or an HTTPS domain.
+
+## ⚠️ Differences from the original spec
+
+| Spec said                                                                   | Source/instance says                                                                                                                                                                                                                                                                   | What the app does                                                                                                                                                                                                                |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Expired or invalid token → 401                                              | **No 401s at all.** `AuthError` is **400**. An expired JWT gives `400 "Token has expired"`. A malformed JWT gives **500** `"Internal Error"`. A request with no token gives **404** `"Not Found - <path>"`. Permission denied is 403.                                                  | Refresh **proactively** from `expires`. Treat 400 or 500 on an authenticated call whose message mentions a token, and any 403/404 sent without a token, as an auth failure: refresh, then re-login once, then surface the error. |
+| 2FA "code prompt" (shape unknown)                                           | `POST /tokens` returns `{ requires_2fa: true, challenge_token }`. Finish with `POST /tokens/2fa { challenge_token, code }` → `{ token, expires }`. The challenge token lives 5 minutes.                                                                                                | Show a code prompt, then call `/tokens/2fa`.                                                                                                                                                                                     |
+| Log in with a "username"                                                    | `identity` is matched **only against the user's email** (lower-cased and trimmed). Wrong credentials → `400 "Invalid email or password"`.                                                                                                                                              | Label the field "Email" with the hint "your NPM login email". There is no API key concept; we sign in with email + password.                                                                                                     |
+| Seed script changes the default `admin@example.com` / `changeme`            | 2.15 **has no default user**. `GET /api/` reports `setup: false` until a user exists. In setup mode, the first `POST /users` is accepted unauthenticated and forced to admin. (`INITIAL_ADMIN_EMAIL`/`_PASSWORD` env vars also work, but they log the password, so we don't use them.) | The seed creates the admin through setup mode, using credentials from `.env`.                                                                                                                                                    |
+| Audit log is "paginated"                                                    | `GET /audit-log` has **no paging parameters**. It returns the latest **100** rows (newest first) and accepts `?expand=user` and `?query=<search>`.                                                                                                                                     | Paginate on the client over the 100 rows and pass `query` for server-side search.                                                                                                                                                |
+| Let's Encrypt create payload with `letsencrypt_email` / `letsencrypt_agree` | Those fields are **gone** from the certificate `meta` schema in 2.15. `meta` allows only `dns_challenge`, `dns_provider`, `dns_provider_credentials`, `propagation_seconds`, `key_type` (`rsa`\|`ecdsa`), and `certificate`/`certificate_key` for custom certs.                        | Match the 2.15 schema.                                                                                                                                                                                                           |
+
+## Errors
+
+Every error body has this shape:
+
+```json
+{ "error": { "code": 400, "message": "Invalid email or password" } }
+```
+
+Validation failures come back as 400, with ajv messages joined by `, `. For example: `data must have required property 'forward_scheme', data/domain_names must NOT have fewer than 1 items`. Enabling a host that is already enabled, or disabling one already disabled, returns `400 "Host is already disabled"`.
+
+## Health
+
+`GET /` (no auth):
+
+```json
+{ "status": "OK", "setup": true, "version": { "major": 2, "minor": 15, "revision": 1 } }
+```
+
+"Test connection" uses this call. It also works against production, because it only reads.
+
+## Tokens
+
+| Call                   | Body                                   | Response                                                          |
+| ---------------------- | -------------------------------------- | ----------------------------------------------------------------- |
+| `POST /tokens`         | `{ identity, secret, scope?: "user" }` | `{ token, expires }` or `{ requires_2fa: true, challenge_token }` |
+| `POST /tokens/2fa`     | `{ challenge_token, code }`            | `{ token, expires }`                                              |
+| `GET /tokens` (Bearer) | none (optional `?expiry=`)             | `{ token, expires }`, a new token valid for 1 day by default      |
+
+`expires` is an ISO timestamp, 1 day out by default. Send the token as `Authorization: Bearer <token>`.
+
+## Hosts: proxy, redirection, 404 (dead), streams
+
+| Resource          | Base                       | `expand`                          |
+| ----------------- | -------------------------- | --------------------------------- |
+| Proxy hosts       | `/nginx/proxy-hosts`       | `owner, access_list, certificate` |
+| Redirection hosts | `/nginx/redirection-hosts` | `owner, certificate`              |
+| 404 hosts         | `/nginx/dead-hosts`        | `owner, certificate`              |
+| Streams           | `/nginx/streams`           | `owner, certificate`              |
+
+All four resources share this pattern: `GET /` (array), `POST /` (201, object), `GET|PUT|DELETE /{id}`, `POST /{id}/enable`, `POST /{id}/disable`. Enable, disable and delete return the bare JSON `true`.
+
+Every host object has `meta.nginx_online: boolean` and `meta.nginx_err: string|null`. The "offline" count on the dashboard comes from these fields.
+
+### Proxy host (real response, expanded)
+
+```json
+{
+  "id": 1,
+  "created_on": "2026-09-25 07:33:57",
+  "modified_on": "2026-09-25 07:33:57",
+  "owner_user_id": 1,
+  "domain_names": ["app.npm-test.local"],
+  "forward_scheme": "http",
+  "forward_host": "whoami.internal",
+  "forward_port": 8080,
+  "access_list_id": 0,
+  "certificate_id": 0,
+  "ssl_forced": false,
+  "caching_enabled": false,
+  "block_exploits": true,
+  "allow_websocket_upgrade": true,
+  "http2_support": false,
+  "hsts_enabled": false,
+  "hsts_subdomains": false,
+  "trust_forwarded_proto": false,
+  "advanced_config": "",
+  "enabled": true,
+  "locations": [],
+  "meta": { "nginx_online": true, "nginx_err": null },
+  "owner": {
+    "id": 1,
+    "email": "…",
+    "name": "…",
+    "nickname": "…",
+    "avatar": "…",
+    "roles": ["admin"],
+    "is_disabled": false
+  },
+  "access_list": null,
+  "certificate": null
+}
+```
+
+- Timestamps look like `YYYY-MM-DD HH:mm:ss` (SQLite format, UTC). They are **not** ISO strings.
+- Create requires `domain_names`, `forward_scheme` (`http`|`https`), `forward_host` and `forward_port`. Optional fields: `certificate_id` (a number, `0` for none, or `"new"` to request a Let's Encrypt cert inline), `ssl_forced`, `hsts_enabled`, `hsts_subdomains`, `trust_forwarded_proto`, `http2_support`, `block_exploits`, `caching_enabled`, `allow_websocket_upgrade`, `access_list_id`, `advanced_config`, `enabled`, `meta`, `locations`.
+- `locations[]`: `{ id?, path, forward_scheme, forward_host, forward_port, forward_path?, advanced_config? }`.
+- `trust_forwarded_proto` is new (not in the spec). It will appear in the edit form as "Trust Upstream Forwarded Proto".
+
+### Redirection host
+
+Create requires `domain_names`, `forward_scheme` (`auto`|`http`|`https`), `forward_http_code` (300–308) and `forward_domain_name`. Optional fields: `preserve_path`, `certificate_id`, `ssl_forced`, `hsts_*`, `http2_support`, `block_exploits`, `advanced_config`, `meta`.
+
+### Stream
+
+Create requires `incoming_port`, `forwarding_host` and `forwarding_port`. Optional fields: `tcp_forwarding`, `udp_forwarding`, `certificate_id` (TLS termination), `meta`, `domain_names`.
+
+## Certificates: `/nginx/certificates`
+
+- `GET /?expand=owner`: an array of `{ id, provider: "letsencrypt"|"other", nice_name, domain_names, expires_on, meta, … }`.
+- `POST /` requires `provider`. Also takes `nice_name`, `domain_names` and `meta` (see the table above). For a DNS challenge, set `meta.dns_challenge = true` plus `dns_provider` and `dns_provider_credentials`. List the available providers with `GET /dns-providers`.
+- `POST /{id}/renew`, `DELETE /{id}`, `GET /{id}/download` (zip), `POST /{id}/upload` (multipart, custom certs).
+- Helpers: `POST /test-http` (check whether domains are reachable for the HTTP-01 challenge) and `POST /validate` (validate an uploaded custom cert).
+- Let's Encrypt issuance cannot succeed on the local test instance, because no public DNS points at it. Those integration tests are skipped.
+
+## Access lists: `/nginx/access-lists`
+
+- `GET /?expand=owner,items,clients,proxy_hosts`, then `POST`, `GET|PUT|DELETE /{id}`.
+- Body: `{ name, satisfy_any, pass_auth, items: [{ username, password }], clients: [{ address, directive: "allow"|"deny" }] }`.
+
+## Users, reports, audit log, settings
+
+- `GET /users?expand=permissions`, `GET|PUT|DELETE /users/{id}`, `PUT /users/{id}/auth` (change password), `PUT /users/{id}/permissions`, plus 2FA management under `/users/{id}/2fa`.
+- `GET /reports/hosts` → `{ "proxy": 2, "redirection": 1, "stream": 1, "dead": 0 }`.
+- `GET /audit-log?expand=user&query=…` → the latest 100 entries of `{ id, created_on, user_id, object_type, object_id, action, meta, user? }`. `GET /audit-log/{id}` returns a single entry.
+- `GET /settings`, `PUT /settings/{id}`. These are out of scope for now.
+- `GET /version/check` asks NPM whether a newer release exists. It is optional in the app.

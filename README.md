@@ -1,56 +1,56 @@
-# Welcome to your Expo app 👋
+# NPM Manager
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+This is an iPhone and iPad app for managing [Nginx Proxy Manager](https://nginxproxymanager.com/) servers. It's built with Expo and TypeScript.
 
-## Get started
+Add a server by its address plus your NPM login:
 
-1. Install dependencies
+- LAN IP, e.g. `http://192.168.0.19:81`
+- Tailscale / Headscale IP, e.g. `http://100.64.0.4:81`
+- HTTPS domain, e.g. `https://npm.example.com`
 
-   ```bash
-   npm install
-   ```
+The app signs in with your NPM email and password and handles tokens itself. You never paste an API key.
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run on your device (Expo Go)
 
 ```bash
-npm run reset-project
+npm install
+npm run dev          # packager bound to 100.64.0.4 (mesh)
+# or: npm run dev:tunnel
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Open the Camera app or Expo Go on the iPhone or iPad (they must be on the mesh) and scan the QR code.
 
-### Other setup steps
+## Development
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm run check                 # typecheck + lint + unit tests
+cp .env.example .env          # test-instance credentials (never production)
+npm run npm-test:up           # disposable NPM 2.15.1 on :8181 (UI/API), :8081, :8444
+npm run seed                  # admin user + sample hosts
+npm run test:integration
+npm run npm-test:down         # stop; `rm -rf docker/test-npm/data docker/test-npm/letsencrypt` to wipe
+```
 
-## Learn more
+See `docs/npm-api.md` for the verified NPM API notes and `CLAUDE.md` for architecture and conventions.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Standalone builds (EAS): networking notes
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Expo Go allows plain-HTTP and local-network access. A standalone build does not unless it is configured in `app.json`.
+Phase 5 adds this for real. Until then, the shape is:
 
-## Join the community
+```json
+{
+  "expo": {
+    "ios": {
+      "infoPlist": {
+        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
+        "NSLocalNetworkUsageDescription": "NPM Manager connects to Nginx Proxy Manager servers on your local network."
+      }
+    }
+  }
+}
+```
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+`NSAllowsLocalNetworking` covers `.local` and unqualified hostnames. How ATS treats plain `http://` to raw IPs
+(LAN `192.168.x` or Tailscale `100.x`) needs to be verified on a real preview build in Phase 5, before we
+consider a broader `NSAllowsArbitraryLoads` exception. HTTPS addresses need no exception.

@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+# env / secrets
+.env
+
+# disposable test NPM instance
+docker/test-npm/data/
+docker/test-npm/letsencrypt/

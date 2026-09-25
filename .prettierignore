@@ -1,0 +1,6 @@
+node_modules
+.expo
+dist
+docker/test-npm/data
+docker/test-npm/letsencrypt
+package-lock.json
