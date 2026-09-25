@@ -1,6 +1,10 @@
 # Disposable Nginx Proxy Manager for integration tests and seeding.
 # Completely separate from the production `nginx-proxy-manager` container:
-# own name, own ports, own volumes (gitignored). Safe to `down` and wipe.
+# own name, own ports, own volumes. Safe to `down -v` and wipe.
+#
+# Data lives in Docker named volumes, NOT under the project folder: the container writes
+# root-owned files (e.g. letsencrypt/accounts, mode 700) that Metro's file watcher and
+# Prettier can't read, which crashed `npm run dev`.
 name: npm-test
 
 services:
@@ -15,5 +19,9 @@ services:
     environment:
       DISABLE_IPV6: 'true'
     volumes:
-      - ./data:/data
-      - ./letsencrypt:/etc/letsencrypt
+      - data:/data
+      - letsencrypt:/etc/letsencrypt
+
+volumes:
+  data:
+  letsencrypt:

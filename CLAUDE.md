@@ -50,7 +50,9 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   Section/Field/ToggleRow/Segmented/PickerRow/Button).
 - Query keys always start with `['server', serverId, ...]` so a server's cache can be dropped in one go.
 - `scripts/seed-test-npm.ts`: runs with Node's native TS stripping (Node ≥ 22.18). Only erasable TS syntax is allowed there.
-- `docker/test-npm/`: compose file for the test instance. `data/` and `letsencrypt/` are gitignored.
+- `docker/test-npm/`: compose file for the test instance. Its data lives in the Docker named volumes
+  `npm-test_data` / `npm-test_letsencrypt`, never in the project folder: the container writes root-owned
+  files that crash Metro's watcher (EACCES) and Prettier.
 
 ## Decisions
 

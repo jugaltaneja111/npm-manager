@@ -29,7 +29,7 @@ cp .env.example .env          # test-instance credentials (never production)
 npm run npm-test:up           # disposable NPM 2.15.1 on :8181 (UI/API), :8480, :8444
 npm run seed                  # admin user + sample hosts
 npm run test:integration
-npm run npm-test:down         # stop; `rm -rf docker/test-npm/data docker/test-npm/letsencrypt` to wipe
+npm run npm-test:down         # stop; add `-v` to the compose command to wipe its volumes
 ```
 
 See `docs/npm-api.md` for the verified NPM API notes and `CLAUDE.md` for architecture and conventions.
