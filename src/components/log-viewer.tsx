@@ -1,7 +1,15 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 
 import { MAX_LOG_LINES, tailLog, type LogSource } from '@/api/logs';
 import type { NpmSession } from '@/api/session';
@@ -12,7 +20,7 @@ import { filterLines, formatBytes, lineTone, logQueryKey, logsUnavailableReason 
 import { ErrorView } from './error-view';
 import { Segmented } from './form-controls';
 import { Icon } from './icon';
-import { BoxInput, SwitchItem } from './web-form';
+import { BoxInput } from './web-form';
 
 const LIVE_INTERVAL_MS = 5000;
 const LINE_OPTIONS = [
@@ -29,8 +37,8 @@ const CHANNELS = [
 ];
 
 /**
- * Tail of an NPM log (2.16+): NPM's own logs, or one host's access / error log. Newest lines sit
- * at the bottom like `tail`; the list starts scrolled there. "Live" refetches every 5 s.
+ * Tail of an NPM log (2.16+): NPM's own logs, or one host's access / error log. Newest line
+ * first, below the pinned controls. "Live" refetches every 5 s.
  */
 export function LogViewer({
   serverId,
@@ -59,26 +67,12 @@ export function LogViewer({
   const shown = filterLines(all, search);
   const unavailable = logsUnavailableReason(query.error);
 
-  return (
-    <View style={[styles.fill, { backgroundColor: theme.background }]}>
-      <Stack.Screen
-        options={{
-          title,
-          headerRight: () => (
-            <Pressable
-              onPress={() => void query.refetch()}
-              accessibilityRole="button"
-              accessibilityLabel="Refresh logs"
-              hitSlop={10}>
-              {query.isFetching ? (
-                <ActivityIndicator />
-              ) : (
-                <Icon name="refresh" color={theme.tint} size={22} />
-              )}
-            </Pressable>
-          ),
-        }}
-      />
+  const controls = (
+    <View
+      style={[
+        styles.controlsBar,
+        { backgroundColor: theme.background, borderBottomColor: theme.inputBorder },
+      ]}>
       <View style={styles.controls}>
         {source.type === 'host' ? (
           <Segmented
@@ -113,7 +107,13 @@ export function LogViewer({
             />
           </View>
           <View style={styles.live}>
-            <SwitchItem label="Live" value={live} onChange={setLive} inline />
+            <Text style={[styles.liveLabel, { color: theme.text }]}>Live</Text>
+            <Switch
+              value={live}
+              onValueChange={setLive}
+              accessibilityLabel="Live"
+              accessibilityHint="Refreshes every 5 seconds"
+            />
           </View>
         </View>
         {query.data && (
@@ -121,56 +121,86 @@ export function LogViewer({
             {search.trim() ? `${shown.length} of ${all.length} lines` : `${all.length} lines`}
             {query.data.exists ? ` · file ${formatBytes(query.data.size)}` : ''}
             {query.data.truncated ? ' · only the end of a very large file was read' : ''}
+            {all.length > 1 ? ' · newest first' : ''}
             {live ? ' · live' : ''}
           </Text>
         )}
       </View>
-
-      {unavailable ? (
-        <Text style={[styles.message, { color: theme.textSecondary }]}>{unavailable}</Text>
-      ) : query.error ? (
-        <View style={styles.controls}>
-          <ErrorView
-            error={query.error}
-            actions={[{ label: 'Retry', onPress: () => void query.refetch() }]}
-          />
-        </View>
-      ) : query.isLoading ? (
-        <ActivityIndicator style={styles.loading} />
-      ) : query.data && !query.data.exists ? (
-        <Text style={[styles.message, { color: theme.textSecondary }]}>
-          Nothing has been logged here yet.
-        </Text>
-      ) : shown.length === 0 ? (
-        <Text style={[styles.message, { color: theme.textSecondary }]}>
-          {search.trim() ? 'No lines match the filter.' : 'The log is empty.'}
-        </Text>
-      ) : (
-        <FlatList
-          // Inverted so it opens at the newest line; the data is reversed to keep reading order.
-          inverted
-          data={[...shown].reverse()}
-          keyExtractor={(_, i) => String(shown.length - i)}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          style={[styles.log, { borderTopColor: theme.inputBorder }]}
-          contentContainerStyle={styles.logContent}
-          renderItem={({ item }) => {
-            const tone = lineTone(item);
-            return (
-              <Text selectable style={[styles.line, { color: tone ? theme[tone] : theme.text }]}>
-                {item}
-              </Text>
-            );
-          }}
-        />
-      )}
     </View>
+  );
+
+  const empty = unavailable ? (
+    <Text style={[styles.message, { color: theme.textSecondary }]}>{unavailable}</Text>
+  ) : query.error ? (
+    <View style={styles.controls}>
+      <ErrorView
+        error={query.error}
+        actions={[{ label: 'Retry', onPress: () => void query.refetch() }]}
+      />
+    </View>
+  ) : query.isLoading ? (
+    <ActivityIndicator style={styles.loading} />
+  ) : query.data && !query.data.exists ? (
+    <Text style={[styles.message, { color: theme.textSecondary }]}>
+      Nothing has been logged here yet.
+    </Text>
+  ) : (
+    <Text style={[styles.message, { color: theme.textSecondary }]}>
+      {search.trim() ? 'No lines match the filter.' : 'The log is empty.'}
+    </Text>
+  );
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title,
+          headerRight: () => (
+            <Pressable
+              onPress={() => void query.refetch()}
+              accessibilityRole="button"
+              accessibilityLabel="Refresh logs"
+              hitSlop={10}>
+              {query.isFetching ? (
+                <ActivityIndicator />
+              ) : (
+                <Icon name="refresh" color={theme.tint} size={22} />
+              )}
+            </Pressable>
+          ),
+        }}
+      />
+      {/*
+        One scrolling list, so iOS places it below the (translucent, large-title) header; the
+        controls are its pinned header. Newest line first, so Live updates appear at the top.
+      */}
+      <FlatList
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: theme.background }}
+        data={unavailable || query.error ? [] : [...shown].reverse()}
+        keyExtractor={(_, i) => String(shown.length - i)}
+        ListHeaderComponent={controls}
+        stickyHeaderIndices={[0]}
+        ListEmptyComponent={empty}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={styles.logContent}
+        renderItem={({ item }) => {
+          const tone = lineTone(item);
+          return (
+            <Text selectable style={[styles.line, { color: tone ? theme[tone] : theme.text }]}>
+              {item}
+            </Text>
+          );
+        }}
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  controlsBar: { borderBottomWidth: StyleSheet.hairlineWidth },
   controls: {
     padding: Spacing.three,
     gap: Spacing.two,
@@ -179,16 +209,17 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  live: { minWidth: 96 },
+  live: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexShrink: 0 },
+  liveLabel: { fontSize: 16 },
   status: { fontSize: 13 },
   message: { fontSize: 15, padding: Spacing.four, textAlign: 'center' },
   loading: { marginTop: Spacing.four },
-  log: { flex: 1, borderTopWidth: StyleSheet.hairlineWidth },
-  logContent: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
+  logContent: { paddingBottom: Spacing.four },
   line: {
     fontFamily: Fonts?.mono,
     fontSize: 12,
     lineHeight: 17,
     paddingVertical: 3,
+    paddingHorizontal: Spacing.three,
   },
 });
