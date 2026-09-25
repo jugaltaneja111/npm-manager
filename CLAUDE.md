@@ -77,7 +77,7 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 - Phase 5 build config: `eas.json` (development needs `expo-dev-client`, not installed; preview = internal/ad hoc,
   Android apk; production auto-increments, `appVersionSource: remote`). iOS ATS uses only `NSAllowsLocalNetworking`
   (IPs, `.local`, unqualified names over http; iOS 17+ blocks IPs without it). `http://` to dotted hostnames stays
-  blocked. Android cleartext would need `expo-build-properties` (ask first). Icons are original placeholders drawn
+  blocked. Android cleartext is allowed app-wide by the local `plugins/with-android-cleartext.js` (no extra dependency). Icons are original placeholders drawn
   with jimp-compact. Don't use the nginx or NPM logos (trademarks).
 - App lock: `expo-local-authentication` with passcode fallback. It locks at launch and after 60s in the
   background, and covers content while the app is inactive (app switcher). **Face ID does not work in

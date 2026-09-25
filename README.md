@@ -79,5 +79,5 @@ Expo Go allows everything. A real build follows App Transport Security, configur
 - Plain `http://` to a **dotted hostname** such as `http://npm.home.lan` is still blocked. Use the IP, or HTTPS.
 - The first connection to a LAN address shows iOS's **Local Network** permission prompt, using the text above.
   If you deny it, turn it back on in Settings → Privacy & Security → Local Network → NPM Manager.
-- Android release builds block plain `http://` by default. Allowing it needs `expo-build-properties`
-  (`usesCleartextTraffic`), which isn't added yet.
+- Android 9+ blocks plain `http://` in built apps. `plugins/with-android-cleartext.js` turns that back on
+  app-wide, because Android can't allow "any LAN IP" selectively. Servers without HTTPS still show the app's HTTP warning.

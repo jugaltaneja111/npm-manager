@@ -54,7 +54,8 @@
         {
           "faceIDPermission": "NPM Manager uses Face ID to unlock the app."
         }
-      ]
+      ],
+      "./plugins/with-android-cleartext.js"
     ],
     "experiments": {
       "typedRoutes": true,
