@@ -1,5 +1,4 @@
-import { router } from 'expo-router';
-
+import { goBackOr } from '@/lib/navigation';
 import { NoServer } from '@/components/no-server';
 import { ProxyHostForm } from '@/components/proxy-host-form';
 import { useActiveSession } from '@/hooks/use-session';
@@ -11,7 +10,7 @@ export default function NewProxyHostScreen() {
     <ProxyHostForm
       serverId={active.server.id}
       session={active.session}
-      onDone={() => router.back()}
+      onDone={() => goBackOr('/proxy-hosts')}
     />
   );
 }

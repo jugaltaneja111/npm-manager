@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { goBackOr } from '@/lib/navigation';
 import { ActivityIndicator, Text } from 'react-native';
 
 import type { NpmSession } from '@/api/session';
@@ -26,7 +27,7 @@ function Edit({ serverId, session }: { serverId: string; session: NpmSession }) 
       serverId={serverId}
       session={session}
       host={host}
-      onDone={() => router.back()}
+      onDone={() => goBackOr('/proxy-hosts')}
     />
   );
 }

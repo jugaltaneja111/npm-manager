@@ -1,24 +1,15 @@
-import { router, usePathname, type Href } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isPlainHttp } from '@/api/url';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { SECTIONS } from '@/lib/sections';
 import { useActiveServer } from '@/store/servers';
 
 import { HttpWarningBadge } from './badge';
-import { Icon, type IconName } from './icon';
-
-const SECTIONS: { href: Href; match: string; label: string; icon: IconName }[] = [
-  { href: '/', match: '/', label: 'Dashboard', icon: 'dashboard' },
-  {
-    href: '/proxy-hosts',
-    match: '/proxy-hosts',
-    label: 'Proxy Hosts',
-    icon: 'proxy',
-  },
-];
+import { Icon } from './icon';
 
 export const SIDEBAR_WIDTH = 240;
 

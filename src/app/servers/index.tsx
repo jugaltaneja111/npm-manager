@@ -1,4 +1,5 @@
 import { router, Stack } from 'expo-router';
+import { goBackOr } from '@/lib/navigation';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { isPlainHttp } from '@/api/url';
@@ -55,7 +56,7 @@ export default function ServersScreen() {
                     style={styles.rowMain}
                     onPress={() => {
                       setActive(s.id);
-                      router.back();
+                      goBackOr('/');
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={`${s.name}${active ? ', active' : ''}`}

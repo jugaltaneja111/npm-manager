@@ -17,3 +17,27 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function daysUntil(ms: number, now = Date.now()): number {
   return Math.floor((ms - now) / DAY_MS);
 }
+
+/** Local date for an NPM timestamp, e.g. "15 Oct 2026". */
+export function formatNpmDate(value: string | null | undefined): string {
+  const ms = parseNpmDate(value);
+  if (ms === null) return '—';
+  return new Date(ms).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+/** Local date and time, e.g. "25 Sept 2026, 13:34". */
+export function formatNpmDateTime(value: string | null | undefined): string {
+  const ms = parseNpmDate(value);
+  if (ms === null) return '—';
+  return new Date(ms).toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}

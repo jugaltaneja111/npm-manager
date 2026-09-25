@@ -18,10 +18,12 @@ import { ErrorView } from '@/components/error-view';
 import { Button } from '@/components/form-controls';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useDashboard } from '@/hooks/use-dashboard';
+import { useIsWide } from '@/hooks/use-is-wide';
 import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { useTwoFactorPrompt } from '@/hooks/use-two-factor';
 import { EXPIRY_WARNING_DAYS, type HostCounts } from '@/lib/dashboard';
+import { HOST_TYPE_ROUTES, SECTIONS } from '@/lib/sections';
 import { useServers, type Server } from '@/store/servers';
 import { Icon } from '@/components/icon';
 
@@ -76,6 +78,7 @@ function EmptyState() {
 
 function Dashboard({ server, session }: { server: Server; session: NpmSession }) {
   const theme = useTheme();
+  const wide = useIsWide();
   const promptTwoFactor = useTwoFactorPrompt();
   const { counts, certificateCount, expiring, error, isLoading, isRefetching, refetch } =
     useDashboard(server.id, session);
@@ -131,16 +134,25 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
             key={type}
             label={HOST_TYPES[type].label}
             counts={counts[type]}
-            // Other host types get their screens in Phase 4.
-            onPress={type === 'proxy' ? () => router.push('/proxy-hosts') : undefined}
+            onPress={() => router.push(HOST_TYPE_ROUTES[type])}
           />
         ))}
       </View>
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        <Text style={[styles.cardTitle, { color: theme.textSecondary }]}>
-          SSL certificates{certificateCount !== null ? ` · ${certificateCount}` : ''}
-        </Text>
+      <Pressable
+        onPress={() => router.push('/certificates')}
+        accessibilityRole="button"
+        accessibilityHint="Opens certificates"
+        style={({ pressed }) => [
+          styles.card,
+          { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 },
+        ]}>
+        <View style={styles.cardHeader}>
+          <Text style={[styles.cardTitle, { color: theme.textSecondary }]}>
+            SSL certificates{certificateCount !== null ? ` · ${certificateCount}` : ''}
+          </Text>
+          <Icon name="chevron" size={14} color={theme.textSecondary} />
+        </View>
         {expiring === null ? (
           <Text style={[styles.muted, { color: theme.textSecondary }]}>…</Text>
         ) : expiring.length === 0 ? (
@@ -171,7 +183,31 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
             </View>
           ))
         )}
-      </View>
+      </Pressable>
+
+      {!wide && (
+        <View style={[styles.card, styles.more, { backgroundColor: theme.backgroundElement }]}>
+          {SECTIONS.filter((x) =>
+            ['/access-lists', '/audit-log', '/settings'].includes(x.match),
+          ).map((x, i) => (
+            <Pressable
+              key={x.match}
+              onPress={() => router.push(x.href)}
+              accessibilityRole="button"
+              style={[
+                styles.moreRow,
+                i > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: theme.backgroundSelected,
+                },
+              ]}>
+              <Icon name={x.icon} size={20} color={theme.tint} />
+              <Text style={[styles.moreText, { color: theme.text }]}>{x.label}</Text>
+              <Icon name="chevron" size={14} color={theme.textSecondary} />
+            </Pressable>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -249,6 +285,15 @@ const styles = StyleSheet.create({
   bigNumber: { fontSize: 34, fontWeight: '700' },
   stats: { flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' },
   stat: { fontSize: 13, fontWeight: '600' },
+  more: { paddingVertical: 0, paddingHorizontal: 0, gap: 0 },
+  moreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    minHeight: 48,
+  },
+  moreText: { flex: 1, fontSize: 17 },
   certRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 4 },
   certText: { flex: 1 },
   certName: { fontSize: 15, fontWeight: '600' },

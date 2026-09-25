@@ -3,10 +3,22 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { LockGate } from '@/components/lock-gate';
 import { Sidebar } from '@/components/sidebar';
 import { TextPromptHost } from '@/components/text-prompt';
 import { useIsWide } from '@/hooks/use-is-wide';
 import { queryClient } from '@/lib/query-client';
+
+/** Sections with list / detail / new / edit routes: [route base, plural title, singular title]. */
+const RESOURCES: [string, string, string][] = [
+  ['proxy-hosts', 'Proxy Hosts', 'Proxy Host'],
+  ['redirection-hosts', 'Redirection Hosts', 'Redirection Host'],
+  ['streams', 'Streams', 'Stream'],
+  ['dead-hosts', '404 Hosts', '404 Host'],
+  ['access-lists', 'Access Lists', 'Access List'],
+];
+
+const modal = { presentation: 'modal', headerLargeTitle: false } as const;
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -22,43 +34,46 @@ export default function RootLayout() {
               {/* On iPad the sidebar already names the section, so titles stay compact. */}
               <Stack screenOptions={{ headerLargeTitle: !wide }}>
                 <Stack.Screen name="index" options={{ title: 'Dashboard' }} />
-                <Stack.Screen name="proxy-hosts/index" options={{ title: 'Proxy Hosts' }} />
+                {RESOURCES.flatMap(([base, plural, singular]) => [
+                  <Stack.Screen key={base} name={`${base}/index`} options={{ title: plural }} />,
+                  <Stack.Screen
+                    key={`${base}-id`}
+                    name={`${base}/[id]`}
+                    options={{ title: singular, headerLargeTitle: false }}
+                  />,
+                  <Stack.Screen
+                    key={`${base}-new`}
+                    name={`${base}/new`}
+                    options={{ title: `New ${singular}`, ...modal }}
+                  />,
+                  <Stack.Screen
+                    key={`${base}-edit`}
+                    name={`${base}/edit/[id]`}
+                    options={{ title: `Edit ${singular}`, ...modal }}
+                  />,
+                ])}
+                <Stack.Screen name="certificates/index" options={{ title: 'Certificates' }} />
                 <Stack.Screen
-                  name="proxy-hosts/[id]"
-                  options={{ title: 'Proxy Host', headerLargeTitle: false }}
+                  name="certificates/[id]"
+                  options={{ title: 'Certificate', headerLargeTitle: false }}
                 />
                 <Stack.Screen
-                  name="proxy-hosts/new"
-                  options={{
-                    title: 'New Proxy Host',
-                    presentation: 'modal',
-                    headerLargeTitle: false,
-                  }}
+                  name="certificates/new"
+                  options={{ title: "Let's Encrypt Certificate", ...modal }}
                 />
-                <Stack.Screen
-                  name="proxy-hosts/edit/[id]"
-                  options={{
-                    title: 'Edit Proxy Host',
-                    presentation: 'modal',
-                    headerLargeTitle: false,
-                  }}
-                />
+                <Stack.Screen name="audit-log/index" options={{ title: 'Audit Log' }} />
+                <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
                 <Stack.Screen
                   name="servers/index"
                   options={{ title: 'Servers', presentation: 'modal' }}
                 />
-                <Stack.Screen
-                  name="servers/new"
-                  options={{ title: 'Add Server', presentation: 'modal', headerLargeTitle: false }}
-                />
-                <Stack.Screen
-                  name="servers/[id]"
-                  options={{ title: 'Edit Server', presentation: 'modal', headerLargeTitle: false }}
-                />
+                <Stack.Screen name="servers/new" options={{ title: 'Add Server', ...modal }} />
+                <Stack.Screen name="servers/[id]" options={{ title: 'Edit Server', ...modal }} />
               </Stack>
             </View>
           </View>
           <TextPromptHost />
+          <LockGate />
         </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

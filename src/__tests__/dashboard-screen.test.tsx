@@ -3,7 +3,9 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import DashboardScreen from '@/app/index';
+import CertificatesScreen from '@/app/certificates/index';
 import ProxyHostsScreen from '@/app/proxy-hosts/index';
+import StreamsScreen from '@/app/streams/index';
 import { queryClient } from '@/lib/query-client';
 import { passwordKey, secureStore } from '@/storage/secrets';
 import { useServers } from '@/store/servers';
@@ -100,7 +102,31 @@ describe('Dashboard', () => {
     const card = await screen.findByRole('button', { name: /^Proxy hosts: 0 total/ });
     await fireEvent.press(card);
     expect(await screen.findByText('No proxy hosts yet. Tap + to add one.')).toBeTruthy();
-    // Cards without a screen yet are not buttons.
-    expect(screen.queryByRole('button', { name: /^Streams:/ })).toBeNull();
+  });
+
+  it.each([
+    ['Streams card', /^Streams: 0 total/, 'No streams yet. Tap + to add one.'],
+    ['certificates card', /^SSL certificates/, 'No certificates yet. Tap + to add one.'],
+  ])('opens the right screen from the %s', async (_, name, emptyText) => {
+    await secureStore.set(passwordKey(server.id), 'pw');
+    useServers.setState({ servers: [server], activeId: server.id, hydrated: true });
+    mockFetch({
+      'POST /tokens': { body: { token: 't', expires: '2099-01-01T00:00:00.000Z' } },
+      'GET /nginx/proxy-hosts': { body: [] },
+      'GET /nginx/redirection-hosts': { body: [] },
+      'GET /nginx/streams': { body: [] },
+      'GET /nginx/dead-hosts': { body: [] },
+      'GET /nginx/certificates': { body: [] },
+    });
+    await renderRouter(
+      {
+        index: DashboardScreen,
+        'streams/index': StreamsScreen,
+        'certificates/index': CertificatesScreen,
+      },
+      { wrapper },
+    );
+    await fireEvent.press(await screen.findByRole('button', { name }));
+    expect(await screen.findByText(emptyText)).toBeTruthy();
   });
 });

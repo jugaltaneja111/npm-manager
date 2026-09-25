@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
+
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+import { ErrorView } from './error-view';
+import { Button, Field, formStyles, Section } from './form-controls';
+
+/**
+ * Scrollable form with NPM's error (if saving failed) and the submit button.
+ * `onSubmit` should be RHF's handleSubmit(...) result; failures keep the form open.
+ */
+export function FormShell({
+  children,
+  submitLabel,
+  onSubmit,
+  submitting,
+  error,
+}: {
+  children: React.ReactNode;
+  submitLabel: string;
+  onSubmit: () => Promise<void>;
+  submitting: boolean;
+  error: unknown;
+}) {
+  const theme = useTheme();
+  return (
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+      style={{ backgroundColor: theme.background }}
+      contentContainerStyle={styles.container}>
+      {children}
+      {error ? <ErrorView error={error} /> : null}
+      <View style={styles.buttons}>
+        <Button
+          label={submitting ? 'Saving…' : submitLabel}
+          onPress={onSubmit}
+          disabled={submitting}
+        />
+      </View>
+    </ScrollView>
+  );
+}
+
+/** Runs `save`, remembering its error for FormShell; resolves true on success. */
+export function useSubmitState() {
+  const [error, setError] = useState<unknown>(null);
+  const run = async (save: () => Promise<unknown>) => {
+    setError(null);
+    try {
+      await save();
+      return true;
+    } catch (err) {
+      setError(err);
+      return false;
+    }
+  };
+  return { error, run };
+}
+
+/** A labelled text input bound to a form field. */
+export function TextField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  error,
+  stacked,
+  mono,
+  ...inputProps
+}: {
+  control: Control<T, unknown, FieldValues>;
+  name: string;
+  label: string;
+  error?: string;
+  stacked?: boolean;
+  mono?: boolean;
+} & Partial<TextInputProps>) {
+  const theme = useTheme();
+  return (
+    <Field label={label} error={error} stacked={stacked}>
+      <Controller
+        control={control}
+        name={name as Path<T>}
+        render={({ field }) => (
+          <TextInput
+            placeholderTextColor={theme.textSecondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            accessibilityLabel={label}
+            {...inputProps}
+            style={[
+              formStyles.input,
+              inputProps.multiline && formStyles.multiline,
+              mono && formStyles.mono,
+              { color: theme.text },
+            ]}
+            value={String(field.value ?? '')}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+          />
+        )}
+      />
+    </Field>
+  );
+}
+
+/** Advanced nginx config section used by every web host form. */
+export function AdvancedSection<T extends FieldValues>({
+  control,
+}: {
+  control: Control<T, unknown, FieldValues>;
+}) {
+  return (
+    <Section
+      title="Advanced"
+      footer="Custom nginx directives added to this host's server block. A mistake here can take the host offline.">
+      <TextField
+        control={control}
+        name="advanced_config"
+        label="Advanced nginx configuration"
+        stacked
+        mono
+        multiline
+        placeholder="# nginx directives"
+      />
+    </Section>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    padding: Spacing.three,
+    gap: Spacing.two,
+    maxWidth: MaxContentWidth,
+    width: '100%',
+    alignSelf: 'center',
+    paddingBottom: Spacing.six,
+  },
+  buttons: { gap: Spacing.three, marginTop: Spacing.three },
+});

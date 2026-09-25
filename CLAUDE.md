@@ -38,6 +38,13 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   It never holds the password.
 - `src/hooks/`: `useActiveSession`, `useDashboard`, `useTwoFactorPrompt` (iOS `Alert.prompt`), `useIsWide`,
   and `use-proxy-hosts.ts` (list query, optimistic toggle, save and delete mutations).
+- `src/resources/`: one `HostDef` per NPM host type (redirection, 404, streams) with its row, detail
+  and form. `components/host-screens.tsx` turns a def into list/detail/new/edit screens, and the route files
+  are one-liners. Proxy hosts, certificates and access lists have their own screens, but they use the same
+  `ResourceList`, `detail-parts`, `FormShell`/`TextField`/`SslFormSection` and `use-resource` hooks.
+- `src/store/settings.ts` holds the lock setting (Keychain) and `locked` (memory only). `components/lock-gate.tsx`
+  sits over the whole app in the root layout.
+- `src/lib/sections.ts` lists the app sections, shared by the iPad sidebar and the iPhone dashboard links.
 - `src/lib/`: pure helpers: query client, dates, dashboard maths, and `proxy-host-form.ts` (zod form schema,
   host → form → payload mapping, filters). `src/components/`: shared UI (`form-controls.tsx` holds
   Section/Field/ToggleRow/Segmented/PickerRow/Button).
@@ -52,6 +59,15 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   `SymbolView` with an SF name), `PickerRow` uses `ActionSheetIOS` on iOS and a list dialog elsewhere,
   and the 2FA prompt uses `Alert.prompt` on iOS and `promptForText` (`TextPromptHost` in the root layout)
   elsewhere. `src/__tests__/android-fallbacks.test.tsx` runs these paths with `Platform.OS = 'android'`.
+- After saving or deleting, screens call `goBackOr(fallbackHref)` (`lib/navigation.ts`), never bare
+  `router.back()`, because a form opened directly (deep link) has nothing to go back to.
+- Query keys per server: `proxy-hosts`, `redirection-hosts`, `dead-hosts`, `streams`, `certificates`
+  (summary: dashboard and pickers), `certificate-details`, `access-lists` (detailed),
+  `access-list-names` (picker), `audit-log`, `dns-providers`. Every mutation invalidates `['server', id]`.
+- App lock: `expo-local-authentication` with passcode fallback. It locks at launch and after 60s in the
+  background, and covers content while the app is inactive (app switcher). **Face ID does not work in
+  Expo Go on iOS** (Expo docs); there it falls back to the passcode. The `faceIDPermission` plugin config
+  is already in `app.json` for the EAS build.
 - `Button` calls `onPress` without returning its promise, so a handler waiting on a dialog doesn't block
   the press (RNTL v14 awaits returned promises).
 - iPad layout is built in React (`Sidebar` in the root layout plus list/detail panes in `proxy-hosts/index`

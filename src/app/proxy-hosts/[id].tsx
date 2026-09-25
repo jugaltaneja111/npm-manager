@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { goBackOr } from '@/lib/navigation';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 
 import { ErrorView } from '@/components/error-view';
@@ -56,7 +57,9 @@ function Detail({ server, session }: { server: Server; session: NpmSession }) {
         onToggle={(enabled) => toggle.mutate({ id: host.id, enabled })}
         onEdit={edit}
         onDelete={() =>
-          confirmDeleteHost(host, () => remove.mutate(host.id, { onSuccess: () => router.back() }))
+          confirmDeleteHost(host, () =>
+            remove.mutate(host.id, { onSuccess: () => goBackOr('/proxy-hosts') }),
+          )
         }
       />
     </>

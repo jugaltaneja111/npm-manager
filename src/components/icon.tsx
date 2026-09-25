@@ -15,6 +15,13 @@ const ICONS = {
   lock: { ios: 'lock.fill', android: 'lock', glyph: '🔒' },
   dashboard: { ios: 'square.grid.2x2', android: 'grid_view', glyph: '▦' },
   proxy: { ios: 'arrow.left.arrow.right', android: 'swap_horiz', glyph: '⇄' },
+  redirect: { ios: 'arrow.turn.up.right', android: 'turn_right', glyph: '↪' },
+  stream: { ios: 'point.3.connected.trianglepath.dotted', android: 'hub', glyph: '⋈' },
+  notFound: { ios: 'nosign', android: 'block', glyph: '⊘' },
+  certificate: { ios: 'checkmark.seal', android: 'verified', glyph: '✓' },
+  accessList: { ios: 'person.badge.key', android: 'key', glyph: '⚿' },
+  auditLog: { ios: 'list.bullet.rectangle', android: 'history', glyph: '☰' },
+  settings: { ios: 'gearshape', android: 'settings', glyph: '⚙' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -20,6 +20,30 @@ All paths below are relative to `<server>/api`. The server address is whatever t
 | Audit log is "paginated"                                                    | `GET /audit-log` has **no paging parameters**. It returns the latest **100** rows (newest first) and accepts `?expand=user` and `?query=<search>`.                                                                                                                                                                    | Paginate on the client over the 100 rows and pass `query` for server-side search.                                                                                                                                                                                                                           |
 | Let's Encrypt create payload with `letsencrypt_email` / `letsencrypt_agree` | Those fields are **gone** from the certificate `meta` schema in 2.15. `meta` allows only `dns_challenge`, `dns_provider`, `dns_provider_credentials`, `propagation_seconds`, `key_type` (`rsa`\|`ecdsa`), and `certificate`/`certificate_key` for custom certs.                                                       | Match the 2.15 schema.                                                                                                                                                                                                                                                                                      |
 
+## More findings (Phase 4, verified against npm-test)
+
+- **Let's Encrypt runs inside the request.** `POST /nginx/certificates` and `POST /{id}/renew` block until
+  certbot finishes. A DNS challenge waits for propagation, so the app allows 5 minutes. The account email
+  is the **owner's NPM user email**; there is no email field in 2.15.
+- **Certbot failures come back as `500 "Internal Error"`** with the real reason in `debug.stack`. For example:
+  "The ACME server believes admin@npm-test.local is an invalid email address". `http.ts` extracts it. A failed
+  request leaves no certificate row behind.
+- **Never retry a write on 500.** A 500 can mean the write ran and then failed. `NpmSession` retries 500s
+  for GET only. An auth 400 (e.g. an expired token) is safe to retry for any method, because the request
+  was never executed.
+- Renewing a custom (`other`) certificate: `400 "Only Let'sEncrypt certificates can be renewed"`.
+- **Access lists:** `GET ?expand=items,clients` returns items with `password: ""` plus a masked `hint`. On
+  `PUT`, an item with an empty password keeps that user's existing password; a non-empty one replaces it.
+  Items left out are deleted. The list includes `proxy_host_count`.
+- **Redirection, 404 and stream create/update do not accept `enabled`.** Use the enable/disable endpoints.
+  Streams have no `domain_names` on PUT.
+- **Audit log search is broken in NPM 2.15:** `query` becomes `meta LIKE '%text'` with no trailing `%`, so it
+  only matches metadata that _ends_ with the text. The app searches the 100 returned rows locally instead.
+  Object types: proxy-host, redirection-host, dead-host, stream, certificate, access-list, user. Actions:
+  created, updated, deleted, enabled, disabled, renewed.
+- `GET /nginx/certificates/dns-providers` returns 86 providers in 2.15.1, each as `{ id, name, credentials }`.
+  `credentials` is the ini template the app pre-fills.
+
 ## Errors
 
 Every error body has this shape:
