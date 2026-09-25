@@ -1,5 +1,6 @@
 # Builds an unsigned .ipa for sideloading (SideStore, AltStore or Sideloadly re-sign it with your
-# Apple ID). No Apple Developer account or secrets needed. Run it from the Actions tab.
+# Apple ID). No Apple Developer account or secrets needed. Run it from the Actions tab
+# ("iOS unsigned IPA" → Run workflow) or with `gh workflow run ios-unsigned.yml`.
 name: iOS unsigned IPA
 
 on:
