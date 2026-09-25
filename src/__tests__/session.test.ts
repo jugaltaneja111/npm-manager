@@ -136,4 +136,34 @@ describe('NpmSession', () => {
     await Promise.all([listCall(session), listCall(session), listCall(session)]);
     expect(calls.filter((c) => c.key === 'POST /tokens')).toHaveLength(1);
   });
+
+  it('never retries a write that failed with 500 (it may have run)', async () => {
+    const { calls } = mockFetch({
+      'POST /nginx/certificates': npmError(500, 'Internal Error'),
+    });
+    const { session } = setup({ [tokenKey('s1')]: tokenJson('ok', NOW + 10 * HOUR) });
+    await expect(
+      session.call({ path: '/nginx/certificates', method: 'POST', body: {}, schema: z.unknown() }),
+    ).rejects.toMatchObject({ status: 500 });
+    expect(calls.map((c) => c.key)).toEqual(['POST /nginx/certificates']);
+  });
+
+  it('does retry a write rejected for an expired token (it never ran)', async () => {
+    const { calls } = mockFetch({
+      'PUT /nginx/proxy-hosts/1': [npmError(400, 'Token has expired'), { body: {} }],
+      'POST /tokens': loginOk,
+    });
+    const { session } = setup({ [tokenKey('s1')]: tokenJson('old', NOW + 10 * HOUR) });
+    await session.call({
+      path: '/nginx/proxy-hosts/1',
+      method: 'PUT',
+      body: {},
+      schema: z.unknown(),
+    });
+    expect(calls.map((c) => c.key)).toEqual([
+      'PUT /nginx/proxy-hosts/1',
+      'POST /tokens',
+      'PUT /nginx/proxy-hosts/1',
+    ]);
+  });
 });

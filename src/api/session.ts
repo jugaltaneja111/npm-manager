@@ -35,8 +35,14 @@ export class NpmSession {
       return await request({ ...opts, baseUrl: this.server.baseUrl, token });
     } catch (err) {
       // Token rejected despite looking valid: log in once more. NPM answers an expired token with an
-      // auth 400, and a token it can't verify (e.g. NPM reinstalled with new keys) with a bare 500.
-      if (err instanceof ApiError && (err.kind === 'auth' || err.status === 500)) {
+      // auth 400 (request not executed, safe to retry any method), and a token it can't verify (e.g.
+      // NPM reinstalled with new keys) with a bare 500. A 500 on a write may mean the write ran and
+      // then failed (certbot, nginx reload), so only reads are retried on 500.
+      const method = opts.method ?? 'GET';
+      if (
+        err instanceof ApiError &&
+        (err.kind === 'auth' || (err.status === 500 && method === 'GET'))
+      ) {
         await this.clearToken();
         const fresh = await this.getToken();
         return request({ ...opts, baseUrl: this.server.baseUrl, token: fresh });

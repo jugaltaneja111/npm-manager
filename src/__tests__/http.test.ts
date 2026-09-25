@@ -1,5 +1,5 @@
 import { ApiError, SchemaError } from '@/api/errors';
-import { isAuthFailure, request } from '@/api/http';
+import { isAuthFailure, readableErrorMessage, request } from '@/api/http';
 import { healthSchema } from '@/api/schemas';
 
 import { mockFetch, npmError } from './test-utils';
@@ -68,5 +68,28 @@ describe('isAuthFailure', () => {
     [403, 'Permission Denied', false],
   ])('%i %s -> %p', (status, message, expected) => {
     expect(isAuthFailure(status, message)).toBe(expected);
+  });
+});
+
+describe('readableErrorMessage', () => {
+  it('extracts certbot output from a generic Internal Error', () => {
+    expect(
+      readableErrorMessage('Internal Error', [
+        'Error: Saving debug log to /data/logs/letsencrypt.log',
+        'Unable to register an account with ACME server. The ACME server believes admin@npm-test.local is an invalid email address.',
+        'Ask for help or search for solutions at https://community.letsencrypt.org.',
+        '',
+      ]),
+    ).toBe(
+      'Unable to register an account with ACME server. The ACME server believes admin@npm-test.local is an invalid email address.',
+    );
+  });
+
+  it('keeps specific messages and plain Internal Errors as they are', () => {
+    expect(readableErrorMessage('Host is already enabled', ['x'])).toBe('Host is already enabled');
+    expect(readableErrorMessage('Internal Error', undefined)).toBe('Internal Error');
+    expect(readableErrorMessage('Internal Error', ['    at foo (bar.js:1:1)'])).toBe(
+      'Internal Error',
+    );
   });
 });

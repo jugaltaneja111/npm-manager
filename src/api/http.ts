@@ -75,7 +75,9 @@ export async function request<T>(opts: RequestOptions<T>): Promise<T> {
 
   if (!res.ok) {
     const parsed = errorBodySchema.safeParse(json);
-    const message = parsed.success ? parsed.data.error.message : `HTTP ${res.status}`;
+    const message = parsed.success
+      ? readableErrorMessage(parsed.data.error.message, parsed.data.debug?.stack)
+      : `HTTP ${res.status}`;
     throw new ApiError(isAuthFailure(res.status, message) ? 'auth' : 'http', message, res.status);
   }
 
@@ -92,4 +94,20 @@ export function isAuthFailure(status: number, message: string): boolean {
   if (status === 401) return true;
   if (status !== 400) return false;
   return /invalid email or password|token|invalid verification code/i.test(message);
+}
+
+/** Lines of certbot/NPM boilerplate that never help the user. */
+const NOISE = [/^Error: Saving debug log/i, /^Ask for help or search/i, /^See the logfile/i];
+
+/**
+ * For NPM's generic "Internal Error", pull the real reason out of `debug.stack` (certbot output for
+ * Let's Encrypt failures). Stack frames ("    at …") are dropped.
+ */
+export function readableErrorMessage(message: string, stack?: string[]): string {
+  if (message !== 'Internal Error' || !stack?.length) return message;
+  const lines = stack
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('at ') && !NOISE.some((re) => re.test(l)))
+    .map((l) => l.replace(/^Error: /, ''));
+  return lines.length ? lines.slice(0, 3).join(' ') : message;
 }

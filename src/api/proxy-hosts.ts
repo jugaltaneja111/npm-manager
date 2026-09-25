@@ -1,26 +1,15 @@
-import { z } from 'zod';
+import { makeHostApi } from './host-resource';
+import { proxyHostSchema, type ProxyHost, type ProxyHostInput } from './schemas';
 
-import { proxyHostSchema, type ProxyHostInput } from './schemas';
-import type { NpmSession } from './session';
+export const proxyHostApi = makeHostApi<ProxyHost, ProxyHostInput>(
+  '/nginx/proxy-hosts',
+  proxyHostSchema,
+  'owner,access_list,certificate',
+);
 
-const BASE = '/nginx/proxy-hosts';
-const EXPAND = 'owner,access_list,certificate';
-const ok = z.boolean();
-
-export const listProxyHosts = (s: NpmSession) =>
-  s.call({ path: BASE, query: { expand: EXPAND }, schema: z.array(proxyHostSchema) });
-
-export const getProxyHost = (s: NpmSession, id: number) =>
-  s.call({ path: `${BASE}/${id}`, query: { expand: EXPAND }, schema: proxyHostSchema });
-
-export const createProxyHost = (s: NpmSession, body: ProxyHostInput) =>
-  s.call({ path: BASE, method: 'POST', body: { meta: {}, ...body }, schema: proxyHostSchema });
-
-export const updateProxyHost = (s: NpmSession, id: number, body: ProxyHostInput) =>
-  s.call({ path: `${BASE}/${id}`, method: 'PUT', body, schema: proxyHostSchema });
-
-export const deleteProxyHost = (s: NpmSession, id: number) =>
-  s.call({ path: `${BASE}/${id}`, method: 'DELETE', schema: ok });
-
-export const setProxyHostEnabled = (s: NpmSession, id: number, enabled: boolean) =>
-  s.call({ path: `${BASE}/${id}/${enabled ? 'enable' : 'disable'}`, method: 'POST', schema: ok });
+export const listProxyHosts = proxyHostApi.list;
+export const getProxyHost = proxyHostApi.get;
+export const createProxyHost = proxyHostApi.create;
+export const updateProxyHost = proxyHostApi.update;
+export const deleteProxyHost = proxyHostApi.remove;
+export const setProxyHostEnabled = proxyHostApi.setEnabled;

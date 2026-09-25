@@ -20,6 +20,8 @@ export const loginResponseSchema = z.union([
 
 export const errorBodySchema = z.object({
   error: z.object({ code: z.number().optional(), message: z.string() }),
+  // NPM attaches the underlying error (e.g. certbot output) here; "message" is then just "Internal Error".
+  debug: z.object({ stack: z.array(z.string()).optional() }).optional(),
 });
 
 export const hostReportSchema = z.object({
@@ -133,3 +135,159 @@ export type ProxyHostInput = {
   meta?: Record<string, unknown>;
   enabled?: boolean;
 };
+
+// ---- Phase 4 resources ----
+
+/** Fields every "web" host type (proxy, redirection, 404) has for SSL. */
+export type SslInput = {
+  certificate_id: number;
+  ssl_forced: boolean;
+  hsts_enabled: boolean;
+  hsts_subdomains: boolean;
+  http2_support: boolean;
+};
+
+export const redirectionHostSchema = z.object({
+  id: z.number(),
+  created_on: z.string(),
+  modified_on: z.string(),
+  domain_names: z.array(z.string()),
+  forward_http_code: z.number(),
+  forward_scheme: z.enum(['auto', 'http', 'https']),
+  forward_domain_name: z.string(),
+  preserve_path: z.boolean(),
+  certificate_id: z.number(),
+  ssl_forced: z.boolean(),
+  hsts_enabled: z.boolean(),
+  hsts_subdomains: z.boolean(),
+  http2_support: z.boolean(),
+  block_exploits: z.boolean(),
+  advanced_config: z.string(),
+  enabled: z.boolean(),
+  meta: hostMetaSchema.optional(),
+  certificate: expandedCertificateSchema,
+});
+export type RedirectionHost = z.infer<typeof redirectionHostSchema>;
+export type RedirectionHostInput = SslInput & {
+  domain_names: string[];
+  forward_http_code: number;
+  forward_scheme: 'auto' | 'http' | 'https';
+  forward_domain_name: string;
+  preserve_path: boolean;
+  block_exploits: boolean;
+  advanced_config: string;
+};
+
+export const deadHostSchema = z.object({
+  id: z.number(),
+  created_on: z.string(),
+  modified_on: z.string(),
+  domain_names: z.array(z.string()),
+  certificate_id: z.number(),
+  ssl_forced: z.boolean(),
+  hsts_enabled: z.boolean(),
+  hsts_subdomains: z.boolean(),
+  http2_support: z.boolean(),
+  advanced_config: z.string(),
+  enabled: z.boolean(),
+  meta: hostMetaSchema.optional(),
+  certificate: expandedCertificateSchema,
+});
+export type DeadHost = z.infer<typeof deadHostSchema>;
+export type DeadHostInput = SslInput & { domain_names: string[]; advanced_config: string };
+
+export const streamSchema = z.object({
+  id: z.number(),
+  created_on: z.string(),
+  modified_on: z.string(),
+  incoming_port: z.number(),
+  forwarding_host: z.string(),
+  forwarding_port: z.number(),
+  tcp_forwarding: z.boolean(),
+  udp_forwarding: z.boolean(),
+  certificate_id: z.number().optional().default(0),
+  enabled: z.boolean(),
+  meta: hostMetaSchema.optional(),
+  certificate: expandedCertificateSchema,
+});
+export type Stream = z.infer<typeof streamSchema>;
+export type StreamInput = {
+  incoming_port: number;
+  forwarding_host: string;
+  forwarding_port: number;
+  tcp_forwarding: boolean;
+  udp_forwarding: boolean;
+  certificate_id: number;
+};
+
+/** Certificate with the non-secret bits of `meta`. Never add certificate / certificate_key here. */
+export const certificateDetailSchema = certificateSchema.extend({
+  created_on: z.string(),
+  meta: z
+    .object({
+      dns_challenge: z.boolean().optional(),
+      dns_provider: z.string().optional(),
+      key_type: z.string().optional(),
+      propagation_seconds: z.number().optional(),
+    })
+    .catch({})
+    .optional(),
+});
+export type CertificateDetail = z.infer<typeof certificateDetailSchema>;
+
+export const dnsProviderSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  credentials: z.string(),
+});
+export type DnsProvider = z.infer<typeof dnsProviderSchema>;
+
+export type LetsEncryptInput = {
+  domain_names: string[];
+  dns_challenge: boolean;
+  dns_provider?: string;
+  dns_provider_credentials?: string;
+  propagation_seconds?: number;
+  key_type: 'rsa' | 'ecdsa';
+};
+
+export const accessListSchema = z.object({
+  id: z.number(),
+  created_on: z.string(),
+  name: z.string(),
+  satisfy_any: z.boolean(),
+  pass_auth: z.boolean(),
+  proxy_host_count: z.number().optional().default(0),
+  // Passwords come back empty with a masked `hint`; sending "" on update keeps the old one.
+  items: z
+    .array(z.object({ username: z.string(), hint: z.string().optional() }))
+    .optional()
+    .default([]),
+  clients: z
+    .array(z.object({ address: z.string(), directive: z.enum(['allow', 'deny']) }))
+    .optional()
+    .default([]),
+});
+export type AccessList = z.infer<typeof accessListSchema>;
+export type AccessListInput = {
+  name: string;
+  satisfy_any: boolean;
+  pass_auth: boolean;
+  items: { username: string; password: string }[];
+  clients: { address: string; directive: 'allow' | 'deny' }[];
+};
+
+export const auditLogEntrySchema = z.object({
+  id: z.number(),
+  created_on: z.string(),
+  user_id: z.number(),
+  object_type: z.string(),
+  object_id: z.number(),
+  action: z.string(),
+  meta: z.record(z.string(), z.unknown()).catch({}),
+  user: z
+    .object({ name: z.string(), email: z.string(), is_deleted: z.boolean().optional() })
+    .nullable()
+    .optional(),
+});
+export type AuditLogEntry = z.infer<typeof auditLogEntrySchema>;

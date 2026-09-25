@@ -20,7 +20,8 @@ module.exports = {
       preset: 'jest-expo/node',
       testMatch: ['<rootDir>/tests/integration/**/*.test.ts'],
       // Real network plus nginx reloads on npm-test, and a cold transform cache after edits.
-      testTimeout: 30_000,
+      // (testTimeout isn't a per-project option, so it's set in this file.)
+      setupFilesAfterEnv: ['<rootDir>/jest.setup-integration.ts'],
       setupFiles: ['<rootDir>/jest.setup.ts'],
       moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
     },
