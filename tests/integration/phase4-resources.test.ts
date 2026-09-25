@@ -33,7 +33,13 @@ afterAll(async () => {
   for (const fn of cleanup.reverse()) await fn().catch(() => {});
 });
 
-const ssl = { certificate_id: 0, ssl_forced: false, hsts_enabled: false, hsts_subdomains: false, http2_support: false };
+const ssl = {
+  certificate_id: 0,
+  ssl_forced: false,
+  hsts_enabled: false,
+  hsts_subdomains: false,
+  http2_support: false,
+};
 
 describe('redirection hosts', () => {
   it('create → update → disable/enable → delete', async () => {
@@ -58,7 +64,11 @@ describe('redirection hosts', () => {
       block_exploits: true,
       advanced_config: '',
     });
-    expect(updated).toMatchObject({ forward_http_code: 302, forward_scheme: 'auto', preserve_path: false });
+    expect(updated).toMatchObject({
+      forward_http_code: 302,
+      forward_scheme: 'auto',
+      preserve_path: false,
+    });
     await redirectionHostApi.setEnabled(session, created.id, false);
     expect((await redirectionHostApi.get(session, created.id)).enabled).toBe(false);
     await redirectionHostApi.setEnabled(session, created.id, true);
@@ -90,7 +100,9 @@ describe('404 hosts', () => {
       advanced_config: '',
     });
     expect(updated).toMatchObject({ certificate_id: cert.id, ssl_forced: true });
-    expect((await deadHostApi.get(session, created.id)).certificate?.nice_name).toBe('Test cert (valid)');
+    expect((await deadHostApi.get(session, created.id)).certificate?.nice_name).toBe(
+      'Test cert (valid)',
+    );
   });
 });
 

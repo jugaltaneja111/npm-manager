@@ -26,11 +26,15 @@ export function listDnsProviders(session: NpmSession) {
 }
 
 export function createLetsEncryptCertificate(session: NpmSession, input: LetsEncryptInput) {
-  const meta: Record<string, unknown> = { dns_challenge: input.dns_challenge, key_type: input.key_type };
+  const meta: Record<string, unknown> = {
+    dns_challenge: input.dns_challenge,
+    key_type: input.key_type,
+  };
   if (input.dns_challenge) {
     meta.dns_provider = input.dns_provider;
     meta.dns_provider_credentials = input.dns_provider_credentials;
-    if (input.propagation_seconds !== undefined) meta.propagation_seconds = input.propagation_seconds;
+    if (input.propagation_seconds !== undefined)
+      meta.propagation_seconds = input.propagation_seconds;
   }
   return session.call({
     path: BASE,
