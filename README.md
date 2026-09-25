@@ -70,21 +70,20 @@ allowance at 10× the Linux rate.
 
 ### Networking in a standalone build
 
-Expo Go allows everything. A real build follows App Transport Security, configured in `app.json`:
+Expo Go allows everything. A real build follows each platform's rules, configured in `app.json`:
 
 ```json
 "ios": {
   "infoPlist": {
-    "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
+    "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true },
     "NSLocalNetworkUsageDescription": "NPM Manager connects to your Nginx Proxy Manager servers on your local network."
   }
 }
 ```
 
-- `NSAllowsLocalNetworking` allows plain `http://` to **IP addresses** (LAN `192.168.x.x`, Tailscale `100.x.x.x`),
-  `.local` names and single-word hostnames. Since iOS 17, IP addresses need this key; without it they're blocked.
-- `https://` addresses need nothing.
-- Plain `http://` to a **dotted hostname** such as `http://npm.home.lan` is still blocked. Use the IP, or HTTPS.
+- iOS allows plain `http://` to **any** address you add: IPs, `.local`, and names like `http://npm.home.lan`. Other
+  NPM dashboard apps do the same. Don't add `NSAllowsLocalNetworking` next to it, because iOS then ignores
+  `NSAllowsArbitraryLoads`. The app still marks non-HTTPS servers with an HTTP warning.
 - The first connection to a LAN address shows iOS's **Local Network** permission prompt, using the text above.
   If you deny it, turn it back on in Settings → Privacy & Security → Local Network → NPM Manager.
 - Android 9+ blocks plain `http://` in built apps. `plugins/with-android-cleartext.js` turns that back on

@@ -15,7 +15,7 @@
       },
       "infoPlist": {
         "NSAppTransportSecurity": {
-          "NSAllowsLocalNetworking": true
+          "NSAllowsArbitraryLoads": true
         },
         "NSLocalNetworkUsageDescription": "NPM Manager connects to your Nginx Proxy Manager servers on your local network."
       }

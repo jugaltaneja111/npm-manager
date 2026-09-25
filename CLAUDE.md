@@ -75,9 +75,8 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   A location's "Forward Hostname / IP" takes `host/path` like NPM's UI; `splitHostPath` splits it for the API.
   Redirection / 404 / stream forms still use the grouped iOS `Section` style.
 - Phase 5 build config: `eas.json` (development needs `expo-dev-client`, not installed; preview = internal/ad hoc,
-  Android apk; production auto-increments, `appVersionSource: remote`). iOS ATS uses only `NSAllowsLocalNetworking`
-  (IPs, `.local`, unqualified names over http; iOS 17+ blocks IPs without it). `http://` to dotted hostnames stays
-  blocked. Android cleartext is allowed app-wide by the local `plugins/with-android-cleartext.js` (no extra dependency). Icons are original placeholders drawn
+  Android apk; production auto-increments, `appVersionSource: remote`). iOS ATS: `NSAllowsArbitraryLoads` only (user-approved: http to any address, e.g. `http://npm.home.lan`; adding
+  `NSAllowsLocalNetworking` would make iOS ignore it). Android cleartext is allowed app-wide by the local `plugins/with-android-cleartext.js` (no extra dependency). Icons are original placeholders drawn
   with jimp-compact. Don't use the nginx or NPM logos (trademarks).
 - App lock: `expo-local-authentication` with passcode fallback. It locks at launch and after 60s in the
   background, and covers content while the app is inactive (app switcher). **Face ID does not work in
