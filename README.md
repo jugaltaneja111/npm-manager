@@ -14,11 +14,12 @@ The app signs in with your NPM email and password and handles tokens itself. You
 
 ```bash
 npm install
-npm run dev          # packager bound to 100.64.0.4 (mesh)
+npm run dev          # home Wi-Fi: phone loads from 192.168.0.19:8081
+npm run dev:mesh     # away: phone on Tailscale loads from 100.64.0.4:8081
 # or: npm run dev:tunnel
 ```
 
-Open the Camera app or Expo Go on the iPhone or iPad (they must be on the mesh) and scan the QR code.
+Open the Camera app or Expo Go on the iPhone or iPad (same Wi-Fi for `dev`, Tailscale on for `dev:mesh`) and scan the QR code.
 
 ## Development
 

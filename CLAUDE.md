@@ -16,14 +16,14 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 
 ## Commands
 
-| Command                                          | What it does                                                                                     |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `npm run dev`                                    | Expo dev server reachable over the mesh (`100.64.0.4`). Use `npm run dev:tunnel` as the fallback |
-| `npm run check`                                  | typecheck + lint + unit tests                                                                    |
-| `npm run typecheck` / `lint` / `test` / `format` | individual checks                                                                                |
-| `npm run npm-test:up` / `npm-test:down`          | start or stop the disposable NPM 2.15.1 container                                                |
-| `npm run seed`                                   | create the admin from `.env` and sample hosts on npm-test (idempotent)                           |
-| `npm run test:integration`                       | Jest `integration` project (`tests/integration/`) against npm-test                               |
+| Command                                          | What it does                                                                                                |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `npm run dev` / `dev:mesh`                       | Metro on port 8081 for home Wi-Fi (`192.168.0.19`) / Tailscale (`100.64.0.4`). `dev:tunnel` is the fallback |
+| `npm run check`                                  | typecheck + lint + unit tests                                                                               |
+| `npm run typecheck` / `lint` / `test` / `format` | individual checks                                                                                           |
+| `npm run npm-test:up` / `npm-test:down`          | start or stop the disposable NPM 2.15.1 container                                                           |
+| `npm run seed`                                   | create the admin from `.env` and sample hosts on npm-test (idempotent)                                      |
+| `npm run test:integration`                       | Jest `integration` project (`tests/integration/`) against npm-test                                          |
 
 ## Layout
 

@@ -49,7 +49,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "dev": "REACT_NATIVE_PACKAGER_HOSTNAME=100.64.0.4 expo start",
+    "dev": "REACT_NATIVE_PACKAGER_HOSTNAME=192.168.0.19 expo start --port 8081",
+    "dev:mesh": "REACT_NATIVE_PACKAGER_HOSTNAME=100.64.0.4 expo start --port 8081",
     "dev:tunnel": "expo start --tunnel",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
