@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useFieldArray, useForm, useWatch, type Control } from 'react-hook-form';
+import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import {
   Pressable,
   ScrollView,
@@ -13,13 +13,8 @@ import {
 import type { ProxyHost } from '@/api/schemas';
 import type { NpmSession } from '@/api/session';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import {
-  useAccessListOptions,
-  useCertificateOptions,
-  useSaveProxyHost,
-} from '@/hooks/use-proxy-hosts';
+import { useAccessListOptions, useSaveProxyHost } from '@/hooks/use-proxy-hosts';
 import { useTheme } from '@/hooks/use-theme';
-import { daysUntil, parseNpmDate } from '@/lib/dates';
 import {
   emptyLocation,
   formDefaults,
@@ -30,15 +25,8 @@ import {
 } from '@/lib/proxy-host-form';
 
 import { ErrorView } from './error-view';
-import {
-  Button,
-  Field,
-  formStyles,
-  PickerRow,
-  Section,
-  Segmented,
-  ToggleRow,
-} from './form-controls';
+import { Bool, SslFormSection } from './ssl-form-section';
+import { Button, Field, formStyles, PickerRow, Section, Segmented } from './form-controls';
 
 const SCHEMES = [
   { value: 'http' as const, label: 'http' },
@@ -58,7 +46,6 @@ export function ProxyHostForm({
 }) {
   const theme = useTheme();
   const save = useSaveProxyHost(serverId, session);
-  const certs = useCertificateOptions(serverId, session);
   const accessLists = useAccessListOptions(serverId, session);
 
   const {
@@ -70,26 +57,6 @@ export function ProxyHostForm({
     defaultValues: formDefaults(host),
   });
   const locations = useFieldArray({ control, name: 'locations' });
-  const certificateId = useWatch({ control, name: 'certificate_id' });
-  const hstsEnabled = useWatch({ control, name: 'hsts_enabled' });
-  const hasCert = certificateId > 0;
-
-  const certOptions = [
-    { value: 0, label: 'None' },
-    ...(certs.data ?? []).map((c) => {
-      const ms = parseNpmDate(c.expires_on);
-      const days = ms !== null ? daysUntil(ms) : null;
-      const suffix = days === null ? '' : days < 0 ? ' (expired)' : ` (${days}d left)`;
-      return { value: c.id, label: `${c.nice_name || c.domain_names.join(', ')}${suffix}` };
-    }),
-  ];
-  // Keep the current selection visible even if the list hasn't loaded yet.
-  if (hasCert && !certOptions.some((o) => o.value === certificateId)) {
-    certOptions.push({
-      value: certificateId,
-      label: host?.certificate?.nice_name ?? `#${certificateId}`,
-    });
-  }
   const accessOptions = [
     { value: 0, label: 'Publicly accessible' },
     ...(accessLists.data ?? []).map((a) => ({ value: a.id, label: a.name })),
@@ -190,9 +157,9 @@ export function ProxyHostForm({
             )}
           />
         </Field>
-        <BoolRow control={control} name="caching_enabled" label="Cache assets" />
-        <BoolRow control={control} name="block_exploits" label="Block common exploits" />
-        <BoolRow control={control} name="allow_websocket_upgrade" label="Websockets support" />
+        <Bool control={control} name="caching_enabled" label="Cache assets" />
+        <Bool control={control} name="block_exploits" label="Block common exploits" />
+        <Bool control={control} name="allow_websocket_upgrade" label="Websockets support" />
         <Controller
           control={control}
           name="access_list_id"
@@ -210,46 +177,18 @@ export function ProxyHostForm({
         One domain per line. Wildcards such as *.example.com are allowed.
       </Text>
 
-      <Section
-        title="SSL"
-        footer={
-          hasCert
-            ? undefined
-            : 'Choose a certificate to enable the SSL options. Requesting new Let’s Encrypt certificates comes with the Certificates screen.'
-        }>
-        <Controller
-          control={control}
-          name="certificate_id"
-          render={({ field }) => (
-            <PickerRow
-              label="Certificate"
-              value={field.value}
-              options={certOptions}
-              onChange={field.onChange}
-            />
-          )}
-        />
-        <BoolRow control={control} name="ssl_forced" label="Force SSL" disabled={!hasCert} />
-        <BoolRow
-          control={control}
-          name="http2_support"
-          label="HTTP/2 support"
-          disabled={!hasCert}
-        />
-        <BoolRow control={control} name="hsts_enabled" label="HSTS enabled" disabled={!hasCert} />
-        <BoolRow
-          control={control}
-          name="hsts_subdomains"
-          label="HSTS subdomains"
-          disabled={!hasCert || !hstsEnabled}
-        />
-        <BoolRow
+      <SslFormSection
+        control={control}
+        serverId={serverId}
+        session={session}
+        currentCertificateName={host?.certificate?.nice_name}>
+        <Bool
           control={control}
           name="trust_forwarded_proto"
           label="Trust upstream forwarded proto"
           hint="Use when another proxy in front sets X-Forwarded-Proto"
         />
-      </Section>
+      </SslFormSection>
 
       <Section title={`Custom locations · ${locations.fields.length}`}>
         {locations.fields.map((f, index) => (
@@ -372,46 +311,6 @@ export function ProxyHostForm({
         />
       </View>
     </ScrollView>
-  );
-}
-
-type BoolField =
-  | 'caching_enabled'
-  | 'block_exploits'
-  | 'allow_websocket_upgrade'
-  | 'ssl_forced'
-  | 'http2_support'
-  | 'hsts_enabled'
-  | 'hsts_subdomains'
-  | 'trust_forwarded_proto';
-
-function BoolRow({
-  control,
-  name,
-  label,
-  disabled,
-  hint,
-}: {
-  control: Control<ProxyHostFormInput, unknown, ProxyHostFormOutput>;
-  name: BoolField;
-  label: string;
-  disabled?: boolean;
-  hint?: string;
-}) {
-  return (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <ToggleRow
-          label={label}
-          value={!disabled && field.value}
-          onChange={field.onChange}
-          disabled={disabled}
-          hint={hint}
-        />
-      )}
-    />
   );
 }
 

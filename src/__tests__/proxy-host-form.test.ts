@@ -140,7 +140,7 @@ describe('filterProxyHosts / sortProxyHosts', () => {
     ids(filterProxyHosts(hosts, { search: '', status: 'all', ssl: 'all', ...o }));
 
   it('filters by status, SSL and search (domain or target)', () => {
-    expect(f({ status: 'enabled' })).toEqual([1, 3]);
+    expect(f({ status: 'enabled' })).toEqual([3, 1]); // beta, zeta: results are sorted
     expect(f({ status: 'disabled' })).toEqual([2]);
     expect(f({ ssl: 'ssl' })).toEqual([1]);
     expect(f({ ssl: 'none' })).toEqual([2, 3]);

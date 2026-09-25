@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { ErrorView } from '@/components/error-view';
 import { NoServer } from '@/components/no-server';
 import { ProxyHostDetail } from '@/components/proxy-host-detail';
-import { hostTitle } from '@/components/proxy-host-row';
+import { hostTitle } from '@/lib/proxy-host-form';
 import {
   confirmDeleteHost,
   useDeleteProxyHost,
