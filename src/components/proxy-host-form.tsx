@@ -26,7 +26,16 @@ import {
 
 import { ErrorView } from './error-view';
 import { Bool, SslFormSection } from './ssl-form-section';
-import { Button, Field, formStyles, PickerRow, Section, Segmented } from './form-controls';
+import {
+  Button,
+  Field,
+  formStyles,
+  PickerRow,
+  Section,
+  Segmented,
+  useBoxedInput,
+} from './form-controls';
+import { AdvancedSection } from './form-shell';
 
 const SCHEMES = [
   { value: 'http' as const, label: 'http' },
@@ -45,6 +54,7 @@ export function ProxyHostForm({
   onDone: (saved: ProxyHost) => void;
 }) {
   const theme = useTheme();
+  const boxed = useBoxedInput();
   const save = useSaveProxyHost(serverId, session);
   const accessLists = useAccessListOptions(serverId, session);
 
@@ -63,7 +73,7 @@ export function ProxyHostForm({
   ];
 
   const input = (extra?: Partial<TextInputProps>): Partial<TextInputProps> => ({
-    placeholderTextColor: theme.textSecondary,
+    placeholderTextColor: theme.placeholder,
     autoCapitalize: 'none',
     autoCorrect: false,
     style: [formStyles.input, { color: theme.text }],
@@ -97,9 +107,9 @@ export function ProxyHostForm({
                   multiline: true,
                   keyboardType: 'url',
                   accessibilityLabel: 'Domain names',
-                  placeholder: 'app.example.com\nwww.example.com',
+                  placeholder: 'e.g. app.example.com',
                 })}
-                style={[formStyles.input, formStyles.multiline, { color: theme.text }]}
+                style={[formStyles.input, formStyles.multiline, boxed, { color: theme.text }]}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
@@ -263,6 +273,7 @@ export function ProxyHostForm({
                       formStyles.input,
                       formStyles.mono,
                       styles.shortMono,
+                      boxed,
                       { color: theme.text },
                     ]}
                     value={field.value}
@@ -281,26 +292,7 @@ export function ProxyHostForm({
         </Pressable>
       </Section>
 
-      <Section
-        title="Advanced"
-        footer="Custom nginx directives added to this host's server block. A mistake here can take the host offline.">
-        <Controller
-          control={control}
-          name="advanced_config"
-          render={({ field }) => (
-            <TextInput
-              {...input({
-                multiline: true,
-                accessibilityLabel: 'Advanced nginx configuration',
-                placeholder: '# e.g.\nclient_max_body_size 100m;',
-              })}
-              style={[formStyles.input, formStyles.mono, styles.mono, { color: theme.text }]}
-              value={field.value}
-              onChangeText={field.onChange}
-            />
-          )}
-        />
-      </Section>
+      <AdvancedSection control={control} />
 
       {save.error && <ErrorView error={save.error} />}
       <View style={styles.buttons}>
@@ -333,7 +325,6 @@ const styles = StyleSheet.create({
   },
   locationTitle: { fontSize: 13, fontWeight: '600' },
   addLocation: { padding: Spacing.three },
-  mono: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.three },
   shortMono: { minHeight: 60 },
   buttons: { gap: Spacing.three, marginTop: Spacing.three },
 });

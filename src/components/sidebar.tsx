@@ -6,12 +6,30 @@ import { isPlainHttp } from '@/api/url';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { SECTIONS } from '@/lib/sections';
+import { useLayout } from '@/store/layout';
 import { useActiveServer } from '@/store/servers';
 
 import { HttpWarningBadge } from './badge';
 import { Icon } from './icon';
 
 export const SIDEBAR_WIDTH = 240;
+
+/** Shows or hides the iPad sidebar; also placed in the header while the sidebar is hidden. */
+export function SidebarToggle() {
+  const theme = useTheme();
+  const hidden = useLayout((s) => s.sidebarHidden);
+  const toggle = useLayout((s) => s.toggleSidebar);
+  return (
+    <Pressable
+      onPress={toggle}
+      accessibilityRole="button"
+      accessibilityLabel={hidden ? 'Show sidebar' : 'Hide sidebar'}
+      hitSlop={10}
+      style={styles.toggle}>
+      <Icon name="sidebar" size={22} color={theme.tint} />
+    </Pressable>
+  );
+}
 
 /** iPad sidebar: sections plus the active server switcher. */
 export function Sidebar() {
@@ -30,15 +48,20 @@ export function Sidebar() {
         { backgroundColor: theme.backgroundElement, borderRightColor: theme.backgroundSelected },
       ]}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + Spacing.three }}>
-        <Text style={[styles.appName, { color: theme.text }]} accessibilityRole="header">
-          NPM Manager
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.appName, { color: theme.text }]} accessibilityRole="header">
+            NPM Manager
+          </Text>
+          <SidebarToggle />
+        </View>
         {SECTIONS.map((s) => {
           const active = isActive(s.match);
           return (
             <Pressable
               key={s.label}
-              onPress={() => router.navigate(s.href)}
+              // Sections replace each other rather than stacking up, so there's never a
+              // back button to the previous section.
+              onPress={() => !active && router.replace(s.href)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               accessibilityLabel={s.label}
@@ -83,12 +106,15 @@ export function Sidebar() {
 
 const styles = StyleSheet.create({
   sidebar: { width: SIDEBAR_WIDTH, borderRightWidth: StyleSheet.hairlineWidth },
-  appName: {
-    fontSize: 22,
-    fontWeight: '700',
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: Spacing.three,
     marginBottom: Spacing.three,
   },
+  appName: { fontSize: 22, fontWeight: '700' },
+  toggle: { padding: 4 },
   item: {
     flexDirection: 'row',
     alignItems: 'center',

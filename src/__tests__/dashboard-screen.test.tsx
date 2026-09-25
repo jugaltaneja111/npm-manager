@@ -81,7 +81,6 @@ describe('Dashboard', () => {
     expect(screen.getByText('soon')).toBeTruthy();
     expect(screen.getByText('5 days left')).toBeTruthy();
     expect(screen.queryByText('later')).toBeNull();
-    expect(screen.getByLabelText('HTTP · not encrypted')).toBeTruthy();
   });
 
   it('opens the proxy host list from the Proxy hosts card', async () => {

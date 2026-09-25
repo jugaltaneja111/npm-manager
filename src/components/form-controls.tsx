@@ -255,6 +255,15 @@ export function Button({
   );
 }
 
+/** Outlined box for multi-line inputs, so they read as "type here" rather than as text. */
+export function useBoxedInput() {
+  const theme = useTheme();
+  return [
+    styles.boxed,
+    { borderColor: theme.inputBorder, backgroundColor: theme.background },
+  ] as const;
+}
+
 export const formStyles = StyleSheet.create({
   input: { fontSize: 17, paddingVertical: Spacing.one },
   mono: { fontFamily: Fonts?.mono, fontSize: 14, minHeight: 120, textAlignVertical: 'top' },
@@ -282,6 +291,13 @@ const styles = StyleSheet.create({
   segment: { flex: 1, paddingVertical: 6, borderRadius: 7, alignItems: 'center' },
   segmentText: { fontSize: 14 },
   pickerValue: { flex: 1, fontSize: 17, textAlign: 'right' },
+  boxed: {
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderRadius: 8,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.two,
+    marginTop: Spacing.one,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',

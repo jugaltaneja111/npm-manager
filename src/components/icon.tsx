@@ -22,6 +22,7 @@ const ICONS = {
   accessList: { ios: 'person.badge.key', android: 'key', glyph: '⚿' },
   auditLog: { ios: 'list.bullet.rectangle', android: 'history', glyph: '☰' },
   settings: { ios: 'gearshape', android: 'settings', glyph: '⚙' },
+  sidebar: { ios: 'sidebar.left', android: 'left_panel_close', glyph: '◧' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

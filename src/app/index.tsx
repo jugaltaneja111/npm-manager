@@ -12,8 +12,7 @@ import {
 import { TwoFactorRequiredError } from '@/api/errors';
 import { HOST_TYPES, type HostType } from '@/api/hosts';
 import type { NpmSession } from '@/api/session';
-import { isPlainHttp } from '@/api/url';
-import { Badge, HttpWarningBadge } from '@/components/badge';
+import { Badge } from '@/components/badge';
 import { ErrorView } from '@/components/error-view';
 import { Button } from '@/components/form-controls';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -113,18 +112,6 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
       refreshControl={
         <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
       }>
-      <Pressable
-        onPress={() => router.push('/servers')}
-        accessibilityRole="button"
-        accessibilityLabel={`Active server ${server.name}. Tap to switch.`}
-        style={styles.serverLine}>
-        <Text style={[styles.serverName, { color: theme.text }]}>{server.name}</Text>
-        <Text style={[styles.muted, { color: theme.textSecondary }]} numberOfLines={1}>
-          {server.baseUrl}
-        </Text>
-        {isPlainHttp(server.baseUrl) && <HttpWarningBadge />}
-      </Pressable>
-
       {error ? <ErrorView error={error} actions={errorActions} /> : null}
       {isLoading && <ActivityIndicator style={styles.loading} />}
 
@@ -275,8 +262,6 @@ const styles = StyleSheet.create({
   loading: { marginTop: Spacing.four },
   emptyTitle: { fontSize: 22, fontWeight: '700' },
   muted: { fontSize: 14 },
-  serverLine: { gap: 2 },
-  serverName: { fontSize: 17, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   card: { borderRadius: 14, padding: Spacing.three, gap: Spacing.one },
   hostCard: { flexGrow: 1, flexBasis: 150 },

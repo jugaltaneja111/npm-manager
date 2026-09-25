@@ -12,6 +12,9 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+    /** Clearly fainter than typed text, so examples aren't mistaken for values. */
+    placeholder: '#B4B7BD',
+    inputBorder: '#D5D7DC',
     tint: '#007AFF',
     danger: '#FF3B30',
     warning: '#FF9500',
@@ -23,6 +26,8 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    placeholder: '#5E6269',
+    inputBorder: '#3A3D42',
     tint: '#0A84FF',
     danger: '#FF453A',
     warning: '#FF9F0A',

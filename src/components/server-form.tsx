@@ -176,7 +176,7 @@ export function ServerForm({
 
   const inputStyle = [styles.input, { color: theme.text }];
   const fieldProps = (name: keyof FormValues): Partial<TextInputProps> => ({
-    placeholderTextColor: theme.textSecondary,
+    placeholderTextColor: theme.placeholder,
     accessibilityLabel: labels[name],
     style: inputStyle,
   });

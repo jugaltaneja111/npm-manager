@@ -6,7 +6,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { ErrorView } from './error-view';
-import { Button, Field, formStyles, Section } from './form-controls';
+import { Button, Field, formStyles, Section, useBoxedInput } from './form-controls';
 
 /**
  * Scrollable form with NPM's error (if saving failed) and the submit button.
@@ -80,6 +80,7 @@ export function TextField<T extends FieldValues>({
   mono?: boolean;
 } & Partial<TextInputProps>) {
   const theme = useTheme();
+  const boxed = useBoxedInput();
   return (
     <Field label={label} error={error} stacked={stacked}>
       <Controller
@@ -87,7 +88,7 @@ export function TextField<T extends FieldValues>({
         name={name as Path<T>}
         render={({ field }) => (
           <TextInput
-            placeholderTextColor={theme.textSecondary}
+            placeholderTextColor={theme.placeholder}
             autoCapitalize="none"
             autoCorrect={false}
             accessibilityLabel={label}
@@ -96,6 +97,7 @@ export function TextField<T extends FieldValues>({
               formStyles.input,
               inputProps.multiline && formStyles.multiline,
               mono && formStyles.mono,
+              stacked && boxed,
               { color: theme.text },
             ]}
             value={String(field.value ?? '')}

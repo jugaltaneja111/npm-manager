@@ -4,10 +4,11 @@ import { StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { LockGate } from '@/components/lock-gate';
-import { Sidebar } from '@/components/sidebar';
+import { Sidebar, SidebarToggle } from '@/components/sidebar';
 import { TextPromptHost } from '@/components/text-prompt';
 import { useIsWide } from '@/hooks/use-is-wide';
 import { queryClient } from '@/lib/query-client';
+import { useLayout } from '@/store/layout';
 
 /** Sections with list / detail / new / edit routes: [route base, plural title, singular title]. */
 const RESOURCES: [string, string, string][] = [
@@ -23,19 +24,29 @@ const modal = { presentation: 'modal', headerLargeTitle: false } as const;
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const wide = useIsWide();
+  const sidebarHidden = useLayout((s) => s.sidebarHidden);
+  const showSidebar = wide && !sidebarHidden;
+  /** Top-level section screens: on iPad the sidebar is the navigation, so no back button. */
+  const section = (title: string) => ({
+    title,
+    ...(wide && {
+      headerBackVisible: false,
+      headerLeft: sidebarHidden ? () => <SidebarToggle /> : undefined,
+    }),
+  });
 
   return (
     <GestureHandlerRootView style={styles.fill}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
           <View style={styles.row}>
-            {wide && <Sidebar />}
+            {showSidebar && <Sidebar />}
             <View style={styles.fill}>
               {/* On iPad the sidebar already names the section, so titles stay compact. */}
               <Stack screenOptions={{ headerLargeTitle: !wide }}>
-                <Stack.Screen name="index" options={{ title: 'Dashboard' }} />
+                <Stack.Screen name="index" options={section('Dashboard')} />
                 {RESOURCES.flatMap(([base, plural, singular]) => [
-                  <Stack.Screen key={base} name={`${base}/index`} options={{ title: plural }} />,
+                  <Stack.Screen key={base} name={`${base}/index`} options={section(plural)} />,
                   <Stack.Screen
                     key={`${base}-id`}
                     name={`${base}/[id]`}
@@ -52,7 +63,7 @@ export default function RootLayout() {
                     options={{ title: `Edit ${singular}`, ...modal }}
                   />,
                 ])}
-                <Stack.Screen name="certificates/index" options={{ title: 'Certificates' }} />
+                <Stack.Screen name="certificates/index" options={section('Certificates')} />
                 <Stack.Screen
                   name="certificates/[id]"
                   options={{ title: 'Certificate', headerLargeTitle: false }}
@@ -61,8 +72,8 @@ export default function RootLayout() {
                   name="certificates/new"
                   options={{ title: "Let's Encrypt Certificate", ...modal }}
                 />
-                <Stack.Screen name="audit-log/index" options={{ title: 'Audit Log' }} />
-                <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
+                <Stack.Screen name="audit-log/index" options={section('Audit Log')} />
+                <Stack.Screen name="settings/index" options={section('Settings')} />
                 <Stack.Screen
                   name="servers/index"
                   options={{ title: 'Servers', presentation: 'modal' }}
