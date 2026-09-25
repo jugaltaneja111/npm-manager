@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 /** Minimal async key/value interface so the session logic can be tested with an in-memory store. */
 export interface SecretStore {
@@ -7,7 +8,7 @@ export interface SecretStore {
   delete(key: string): Promise<void>;
 }
 
-export const secureStore: SecretStore = {
+const keychainStore: SecretStore = {
   get: (key) => SecureStore.getItemAsync(key),
   set: (key, value) =>
     SecureStore.setItemAsync(key, value, { keychainAccessible: SecureStore.WHEN_UNLOCKED }),
@@ -22,6 +23,12 @@ export function memoryStore(initial: Record<string, string> = {}): SecretStore {
     delete: async (k) => void map.delete(k),
   };
 }
+
+/**
+ * iOS Keychain on device. The web build (a dev preview only) has no SecureStore; there, secrets
+ * live in memory and are gone on reload. They are never written to localStorage.
+ */
+export const secureStore: SecretStore = Platform.OS === 'web' ? memoryStore() : keychainStore;
 
 // SecureStore keys may only contain alphanumerics, ".", "-" and "_".
 export const passwordKey = (serverId: string) => `srv_${serverId}_password`;

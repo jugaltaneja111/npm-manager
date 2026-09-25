@@ -83,15 +83,20 @@ export function ServerForm({
 
   const preview = normalizeBaseUrl(useWatch({ control, name: 'address' }) ?? '');
 
-  const testConnection = async () => {
-    if (!(await trigger(['address', 'identity', 'password']))) return;
-    const v = getValues();
+  const tokenKeyFor = (v: FormValues) =>
+    `${normalizeBaseUrl(v.address)}|${v.identity.trim().toLowerCase()}|${v.password}`;
+
+  /**
+   * Checks the address and signs in with the form's email and password (the saved password when
+   * editing and the field is empty). Returns the token, or null after showing why it failed.
+   */
+  const signIn = async (v: FormValues): Promise<TokenResponse | null> => {
     const baseUrl = normalizeBaseUrl(v.address)!;
     const identity = v.identity.trim().toLowerCase();
     const password = v.password || (server ? await secureStore.get(passwordKey(server.id)) : null);
     if (!password) {
-      setStatus({ state: 'error', message: 'Enter your NPM password to test the login.' });
-      return;
+      setStatus({ state: 'error', message: 'Enter your NPM password.' });
+      return null;
     }
 
     setStatus({ state: 'testing' });
@@ -102,7 +107,7 @@ export function ServerForm({
           state: 'error',
           message: `NPM ${versionString(health)} is reachable but not set up yet. Create the first user in its web UI.`,
         });
-        return;
+        return null;
       }
       let token: TokenResponse | null;
       try {
@@ -112,14 +117,21 @@ export function ServerForm({
         token = await promptTwoFactor(baseUrl, err.challengeToken);
         if (!token) {
           setStatus({ state: 'error', message: 'Two-factor check cancelled.' });
-          return;
+          return null;
         }
       }
-      setTested({ key: `${baseUrl}|${identity}|${v.password}`, token });
+      setTested({ key: tokenKeyFor(v), token });
       setStatus({ state: 'ok', message: `Connected · NPM ${versionString(health)} · logged in` });
+      return token;
     } catch (err) {
       setStatus({ state: 'error', message: describeError(err) });
+      return null;
     }
+  };
+
+  const testConnection = async () => {
+    if (!(await trigger(['address', 'identity', 'password']))) return;
+    await signIn(getValues());
   };
 
   const save = handleSubmit(async (v) => {
@@ -130,13 +142,14 @@ export function ServerForm({
 
     const authChanged =
       isNew || server.baseUrl !== baseUrl || server.identity !== identity || !!v.password;
-    if (v.password) await secureStore.set(passwordKey(id), v.password);
+    let token: TokenResponse | null = null;
     if (authChanged) {
-      await secureStore.delete(tokenKey(id));
+      // Never save a login NPM hasn't accepted: sign in first (or reuse the matching test result).
+      token = tested?.key === tokenKeyFor(v) ? tested.token : await signIn(v);
+      if (!token) return;
+      if (v.password) await secureStore.set(passwordKey(id), v.password);
       forgetSession(id);
-    }
-    if (tested?.key === `${baseUrl}|${identity}|${v.password}`) {
-      await secureStore.set(tokenKey(id), JSON.stringify(tested.token));
+      await secureStore.set(tokenKey(id), JSON.stringify(token));
     }
     upsert(next);
     queryClient.removeQueries({ queryKey: ['server', id] });
@@ -268,9 +281,9 @@ export function ServerForm({
 
       <View style={styles.buttons}>
         <Button
-          label={status.state === 'testing' ? 'Testing…' : 'Test connection'}
+          label={status.state === 'testing' && !isSubmitting ? 'Testing…' : 'Test connection'}
           onPress={testConnection}
-          disabled={status.state === 'testing'}
+          disabled={status.state === 'testing' || isSubmitting}
           variant="secondary"
         />
         {status.state === 'testing' && <ActivityIndicator />}
@@ -286,7 +299,7 @@ export function ServerForm({
           </Text>
         )}
         <Button
-          label={isSubmitting ? 'Saving…' : isNew ? 'Add server' : 'Save changes'}
+          label={isSubmitting ? 'Signing in…' : isNew ? 'Add server' : 'Save changes'}
           onPress={save}
           disabled={isSubmitting}
         />

@@ -7,6 +7,11 @@ import { useServers } from '@/store/servers';
 
 import { mockFetch } from './test-utils';
 
+const health = {
+  body: { status: 'OK', setup: true, version: { major: 2, minor: 15, revision: 1 } },
+};
+const tokenOk = { body: { token: 't', expires: '2099-01-01T00:00:00.000Z' } };
+
 beforeEach(() => {
   useServers.setState({ servers: [], activeId: null });
 });
@@ -63,7 +68,57 @@ describe('ServerForm', () => {
     expect(await screen.findByText('Invalid email or password')).toBeTruthy();
   });
 
-  it('saves the server and keeps the password in SecureStore only', async () => {
+  it('refuses to save when NPM rejects the login', async () => {
+    mockFetch({
+      'GET /': health,
+      'POST /tokens': {
+        status: 400,
+        body: { error: { code: 400, message: 'Invalid email or password' } },
+      },
+    });
+    const onDone = jest.fn();
+    await render(<ServerForm onDone={onDone} />);
+    await fill('Address', '192.168.0.19:8181');
+    await fill('Email', 'me@example.com');
+    await fill('Password', 'wrong');
+    await fireEvent.press(screen.getByText('Add server'));
+    expect(await screen.findByText('Invalid email or password')).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(useServers.getState().servers).toEqual([]);
+  });
+
+  it('refuses to save when the server is unreachable', async () => {
+    mockFetch({ 'GET /': { throws: new TypeError('Network request failed') } });
+    const onDone = jest.fn();
+    await render(<ServerForm onDone={onDone} />);
+    await fill('Address', '192.168.0.19:9999');
+    await fill('Email', 'me@example.com');
+    await fill('Password', 'pw');
+    await fireEvent.press(screen.getByText('Add server'));
+    expect(await screen.findByText(/Can't reach 192\.168\.0\.19:9999/)).toBeTruthy();
+    expect(useServers.getState().servers).toEqual([]);
+  });
+
+  it('renames a server without signing in again', async () => {
+    const { fetchMock } = mockFetch({});
+    const existing = {
+      id: 'e1',
+      name: 'Old',
+      baseUrl: 'http://192.168.0.19:8181',
+      identity: 'me@example.com',
+    };
+    useServers.setState({ servers: [existing], activeId: 'e1' });
+    const onDone = jest.fn();
+    await render(<ServerForm server={existing} onDone={onDone} />);
+    await fill('Name', 'Renamed');
+    await fireEvent.press(screen.getByText('Save changes'));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useServers.getState().servers[0].name).toBe('Renamed');
+  });
+
+  it('saves the server after a successful sign-in, password in SecureStore only', async () => {
+    const { calls } = mockFetch({ 'GET /': health, 'POST /tokens': tokenOk });
     const onDone = jest.fn();
     await render(<ServerForm onDone={onDone} />);
     await fill('Name', 'Home');
@@ -72,6 +127,10 @@ describe('ServerForm', () => {
     await fill('Password', 'secret');
     await fireEvent.press(screen.getByText('Add server'));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(calls.find((c) => c.key === 'POST /tokens')?.body).toEqual({
+      identity: 'me@example.com',
+      secret: 'secret',
+    });
 
     const { servers, activeId } = useServers.getState();
     expect(servers).toEqual([
