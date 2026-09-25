@@ -1,38 +1,48 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { verifyTwoFactor } from '@/api/auth';
 import { describeError } from '@/api/errors';
 import type { TokenResponse } from '@/api/schemas';
+import { promptForText } from '@/components/text-prompt';
 
-/** Prompts for a 2FA code (iOS Alert.prompt) and exchanges it for a token. Resolves null if cancelled. */
+const TITLE = 'Two-factor code';
+const FIRST_MESSAGE = 'Enter the 6-digit code from your authenticator app, or a backup code.';
+
+/** iOS: native Alert.prompt. Elsewhere Alert.prompt doesn't exist, so use our own dialog. */
+function askForCode(message: string): Promise<string | null> {
+  if (Platform.OS !== 'ios') return promptForText(TITLE, message, 'Verify');
+  return new Promise((resolve) =>
+    Alert.prompt(
+      TITLE,
+      message,
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+        { text: 'Verify', onPress: (code?: string) => resolve(code ?? '') },
+      ],
+      'plain-text',
+      '',
+      'number-pad',
+    ),
+  );
+}
+
+/** Prompts for a 2FA code and exchanges it for a token; re-asks on a wrong code. Null if cancelled. */
 export function useTwoFactorPrompt() {
   return useCallback(
-    (baseUrl: string, challengeToken: string): Promise<TokenResponse | null> =>
-      new Promise((resolve) => {
-        const ask = (message: string) =>
-          Alert.prompt(
-            'Two-factor code',
-            message,
-            [
-              { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
-              {
-                text: 'Verify',
-                onPress: async (code?: string) => {
-                  try {
-                    resolve(await verifyTwoFactor(baseUrl, challengeToken, code ?? ''));
-                  } catch (err) {
-                    ask(`${describeError(err)} Try again.`);
-                  }
-                },
-              },
-            ],
-            'plain-text',
-            '',
-            'number-pad',
-          );
-        ask('Enter the 6-digit code from your authenticator app, or a backup code.');
-      }),
+    async (baseUrl: string, challengeToken: string): Promise<TokenResponse | null> => {
+      let message = FIRST_MESSAGE;
+      for (;;) {
+        const code = await askForCode(message);
+        if (code === null) return null;
+        try {
+          return await verifyTwoFactor(baseUrl, challengeToken, code);
+        } catch (err) {
+          const reason = describeError(err);
+          message = `${reason}${/[.!?]$/.test(reason) ? '' : '.'} Try again.`;
+        }
+      }
+    },
     [],
   );
 }

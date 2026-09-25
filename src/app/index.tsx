@@ -1,5 +1,4 @@
 import { router, Stack } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import {
   ActivityIndicator,
   Pressable,
@@ -24,6 +23,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTwoFactorPrompt } from '@/hooks/use-two-factor';
 import { EXPIRY_WARNING_DAYS, type HostCounts } from '@/lib/dashboard';
 import { useServers, type Server } from '@/store/servers';
+import { Icon } from '@/components/icon';
 
 export default function DashboardScreen() {
   const theme = useTheme();
@@ -41,7 +41,7 @@ export default function DashboardScreen() {
               accessibilityLabel="Servers"
               accessibilityHint="Switch or manage NPM servers"
               hitSlop={10}>
-              <SymbolView name="server.rack" tintColor={theme.tint} size={22} />
+              <Icon name="servers" color={theme.tint} size={22} />
             </Pressable>
           ),
         }}
@@ -204,7 +204,7 @@ function HostCard({
       accessibilityHint={onPress ? `Opens ${label.toLowerCase()}` : undefined}>
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: theme.textSecondary }]}>{label}</Text>
-        {onPress && <SymbolView name="chevron.right" size={14} tintColor={theme.textSecondary} />}
+        {onPress && <Icon name="chevron" size={14} color={theme.textSecondary} />}
       </View>
       <Text style={[styles.bigNumber, { color: theme.text }]}>{counts?.total ?? '–'}</Text>
       {counts && (

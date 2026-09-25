@@ -1,5 +1,4 @@
 import { router, Stack } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -33,6 +32,7 @@ import {
   type SslFilter,
   type StatusFilter,
 } from '@/lib/proxy-host-form';
+import { Icon } from '@/components/icon';
 
 const STATUS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -148,7 +148,7 @@ function ProxyHostsList({ serverId, session }: { serverId: string; session: NpmS
               accessibilityRole="button"
               accessibilityLabel="Add proxy host"
               hitSlop={10}>
-              <SymbolView name="plus" tintColor={theme.tint} size={22} />
+              <Icon name="add" color={theme.tint} size={22} />
             </Pressable>
           ),
         }}

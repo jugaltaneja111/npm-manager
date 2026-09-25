@@ -1,5 +1,4 @@
 import { router, usePathname, type Href } from 'expo-router';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,14 +8,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { useActiveServer } from '@/store/servers';
 
 import { HttpWarningBadge } from './badge';
+import { Icon, type IconName } from './icon';
 
-const SECTIONS: { href: Href; match: string; label: string; icon: SFSymbol }[] = [
-  { href: '/', match: '/', label: 'Dashboard', icon: 'square.grid.2x2' },
+const SECTIONS: { href: Href; match: string; label: string; icon: IconName }[] = [
+  { href: '/', match: '/', label: 'Dashboard', icon: 'dashboard' },
   {
     href: '/proxy-hosts',
     match: '/proxy-hosts',
     label: 'Proxy Hosts',
-    icon: 'arrow.left.arrow.right',
+    icon: 'proxy',
   },
 ];
 
@@ -52,7 +52,7 @@ export function Sidebar() {
               accessibilityState={{ selected: active }}
               accessibilityLabel={s.label}
               style={[styles.item, active && { backgroundColor: theme.tint }]}>
-              <SymbolView name={s.icon} size={20} tintColor={active ? '#fff' : theme.tint} />
+              <Icon name={s.icon} size={20} color={active ? '#fff' : theme.tint} />
               <Text style={[styles.itemText, { color: active ? '#fff' : theme.text }]}>
                 {s.label}
               </Text>
@@ -73,7 +73,7 @@ export function Sidebar() {
             paddingBottom: insets.bottom + Spacing.three,
           },
         ]}>
-        <SymbolView name="server.rack" size={20} tintColor={theme.tint} />
+        <Icon name="servers" size={20} color={theme.tint} />
         <View style={styles.serverText}>
           <Text style={[styles.itemText, { color: theme.text }]} numberOfLines={1}>
             {server?.name ?? 'Add a server'}

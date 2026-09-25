@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { useRef } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -8,6 +7,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { Badge } from './badge';
+import { Icon } from './icon';
 
 export const hostTitle = (h: ProxyHost) => h.domain_names[0] ?? `Host #${h.id}`;
 export const hostTarget = (h: ProxyHost) =>
@@ -106,7 +106,7 @@ export function ProxyHostRow({
             <View style={styles.badges}>
               {ssl && (
                 <View style={styles.inline}>
-                  <SymbolView name="lock.fill" size={12} tintColor={theme.success} />
+                  <Icon name="lock" size={12} color={theme.success} />
                   <Text style={[styles.small, { color: theme.success }]}>SSL</Text>
                 </View>
               )}

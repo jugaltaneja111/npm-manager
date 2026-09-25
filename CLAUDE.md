@@ -47,6 +47,13 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 
 ## Decisions
 
+- The spec targets iOS, but the user also tests in **Expo Go on Android**, so every iOS-only API needs a fallback:
+  icons go through `components/icon.tsx` (SF Symbol on iOS, Material Symbol on Android, never bare
+  `SymbolView` with an SF name), `PickerRow` uses `ActionSheetIOS` on iOS and a list dialog elsewhere,
+  and the 2FA prompt uses `Alert.prompt` on iOS and `promptForText` (`TextPromptHost` in the root layout)
+  elsewhere. `src/__tests__/android-fallbacks.test.tsx` runs these paths with `Platform.OS = 'android'`.
+- `Button` calls `onPress` without returning its promise, so a handler waiting on a dialog doesn't block
+  the press (RNTL v14 awaits returned promises).
 - iPad layout is built in React (`Sidebar` in the root layout plus list/detail panes in `proxy-hosts/index`
   when width ≥ 768), not with `expo-router/unstable-split-view`. That module is alpha in SDK 57, root-only, and
   its headers can't be customised (we need search bars and +/Edit buttons).

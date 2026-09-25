@@ -1,5 +1,4 @@
 import { router, Stack } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { isPlainHttp } from '@/api/url';
@@ -7,6 +6,7 @@ import { HttpWarningBadge } from '@/components/badge';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useServers } from '@/store/servers';
+import { Icon } from '@/components/icon';
 
 export default function ServersScreen() {
   const theme = useTheme();
@@ -24,7 +24,7 @@ export default function ServersScreen() {
               accessibilityRole="button"
               accessibilityLabel="Add server"
               hitSlop={10}>
-              <SymbolView name="plus" tintColor={theme.tint} size={22} />
+              <Icon name="add" color={theme.tint} size={22} />
             </Pressable>
           ),
         }}
@@ -61,7 +61,7 @@ export default function ServersScreen() {
                     accessibilityLabel={`${s.name}${active ? ', active' : ''}`}
                     accessibilityHint="Makes this the active server">
                     <View style={styles.check}>
-                      {active && <SymbolView name="checkmark" tintColor={theme.tint} size={18} />}
+                      {active && <Icon name="check" color={theme.tint} size={18} />}
                     </View>
                     <View style={styles.rowText}>
                       <Text style={[styles.name, { color: theme.text }]}>{s.name}</Text>
@@ -76,7 +76,7 @@ export default function ServersScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Edit ${s.name}`}
                     hitSlop={10}>
-                    <SymbolView name="info.circle" tintColor={theme.tint} size={22} />
+                    <Icon name="info" color={theme.tint} size={22} />
                   </Pressable>
                 </View>
               );

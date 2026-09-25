@@ -1,8 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
 import DashboardScreen from '@/app/index';
+import ProxyHostsScreen from '@/app/proxy-hosts/index';
 import { queryClient } from '@/lib/query-client';
 import { passwordKey, secureStore } from '@/storage/secrets';
 import { useServers } from '@/store/servers';
@@ -79,5 +80,27 @@ describe('Dashboard', () => {
     expect(screen.getByText('5 days left')).toBeTruthy();
     expect(screen.queryByText('later')).toBeNull();
     expect(screen.getByLabelText('HTTP · not encrypted')).toBeTruthy();
+  });
+
+  it('opens the proxy host list from the Proxy hosts card', async () => {
+    await secureStore.set(passwordKey(server.id), 'pw');
+    useServers.setState({ servers: [server], activeId: server.id, hydrated: true });
+    mockFetch({
+      'POST /tokens': { body: { token: 't', expires: '2099-01-01T00:00:00.000Z' } },
+      'GET /nginx/proxy-hosts': { body: [] },
+      'GET /nginx/redirection-hosts': { body: [] },
+      'GET /nginx/streams': { body: [] },
+      'GET /nginx/dead-hosts': { body: [] },
+      'GET /nginx/certificates': { body: [] },
+    });
+    await renderRouter(
+      { index: DashboardScreen, 'proxy-hosts/index': ProxyHostsScreen },
+      { wrapper },
+    );
+    const card = await screen.findByRole('button', { name: /^Proxy hosts: 0 total/ });
+    await fireEvent.press(card);
+    expect(await screen.findByText('No proxy hosts yet. Tap + to add one.')).toBeTruthy();
+    // Cards without a screen yet are not buttons.
+    expect(screen.queryByRole('button', { name: /^Streams:/ })).toBeNull();
   });
 });

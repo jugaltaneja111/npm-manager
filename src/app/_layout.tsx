@@ -4,6 +4,7 @@ import { StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Sidebar } from '@/components/sidebar';
+import { TextPromptHost } from '@/components/text-prompt';
 import { useIsWide } from '@/hooks/use-is-wide';
 import { queryClient } from '@/lib/query-client';
 
@@ -57,6 +58,7 @@ export default function RootLayout() {
               </Stack>
             </View>
           </View>
+          <TextPromptHost />
         </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

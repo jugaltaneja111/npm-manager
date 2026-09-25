@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { describeError, SchemaError } from '@/api/errors';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Action = { label: string; onPress: () => void };
@@ -34,7 +34,7 @@ export function ErrorView({ error, actions = [] }: { error: unknown; actions?: A
 const styles = StyleSheet.create({
   box: { borderRadius: 12, padding: Spacing.three, gap: Spacing.two },
   title: { fontSize: 15, fontWeight: '600' },
-  detail: { fontSize: 13, fontFamily: 'Menlo' },
+  detail: { fontSize: 13, fontFamily: Fonts?.mono },
   actions: { flexDirection: 'row', gap: Spacing.four },
   action: { fontSize: 15, fontWeight: '600' },
 });

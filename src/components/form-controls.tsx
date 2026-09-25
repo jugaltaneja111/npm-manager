@@ -1,4 +1,15 @@
-import { ActionSheetIOS, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  ActionSheetIOS,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -128,7 +139,10 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Row showing the current choice; tapping opens a native iOS action sheet. */
+/**
+ * Row showing the current choice. Tapping opens the native action sheet on iOS and a list dialog
+ * elsewhere (ActionSheetIOS doesn't exist on Android).
+ */
 export function PickerRow<T extends string | number>({
   label,
   value,
@@ -143,8 +157,10 @@ export function PickerRow<T extends string | number>({
   disabled?: boolean;
 }) {
   const theme = useTheme();
+  const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value)?.label ?? '—';
-  const open = () =>
+  const show = () => {
+    if (Platform.OS !== 'ios') return setOpen(true);
     ActionSheetIOS.showActionSheetWithOptions(
       {
         title: label,
@@ -155,21 +171,57 @@ export function PickerRow<T extends string | number>({
         if (i < options.length) onChange(options[i].value);
       },
     );
+  };
   return (
-    <Pressable
-      onPress={open}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${current}`}
-      accessibilityHint="Opens a list of choices"
-      style={[styles.field, styles.toggleRow, { borderBottomColor: theme.backgroundSelected }]}>
-      <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
-      <Text
-        style={[styles.pickerValue, { color: disabled ? theme.textSecondary : theme.tint }]}
-        numberOfLines={1}>
-        {current} ▾
-      </Text>
-    </Pressable>
+    <>
+      <Pressable
+        onPress={show}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${current}`}
+        accessibilityHint="Opens a list of choices"
+        style={[styles.field, styles.toggleRow, { borderBottomColor: theme.backgroundSelected }]}>
+        <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
+        <Text
+          style={[styles.pickerValue, { color: disabled ? theme.textSecondary : theme.tint }]}
+          numberOfLines={1}>
+          {current} ▾
+        </Text>
+      </Pressable>
+      {open && (
+        <Modal transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+          <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
+            <View style={[styles.sheet, { backgroundColor: theme.backgroundElement }]}>
+              <Text style={[styles.sheetTitle, { color: theme.textSecondary }]}>{label}</Text>
+              <ScrollView>
+                {options.map((o) => (
+                  <Pressable
+                    key={String(o.value)}
+                    onPress={() => {
+                      setOpen(false);
+                      onChange(o.value);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: o.value === value }}
+                    style={[styles.option, { borderTopColor: theme.backgroundSelected }]}>
+                    <Text style={[styles.optionText, { color: theme.text }]}>{o.label}</Text>
+                    {o.value === value && <Text style={{ color: theme.tint }}>✓</Text>}
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <Pressable
+                onPress={() => setOpen(false)}
+                accessibilityRole="button"
+                style={[styles.option, { borderTopColor: theme.backgroundSelected }]}>
+                <Text style={[styles.optionText, { color: theme.tint, fontWeight: '600' }]}>
+                  Cancel
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Modal>
+      )}
+    </>
   );
 }
 
@@ -180,7 +232,8 @@ export function Button({
   variant = 'primary',
 }: {
   label: string;
-  onPress: () => void;
+  /** May be async; the press doesn't wait for it (it can be waiting on a dialog). */
+  onPress: () => void | Promise<unknown>;
   disabled?: boolean;
   variant?: 'primary' | 'secondary' | 'destructive';
 }) {
@@ -189,7 +242,7 @@ export function Button({
   const fg = variant === 'primary' ? '#fff' : variant === 'destructive' ? theme.danger : theme.tint;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => void onPress()}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
@@ -229,6 +282,23 @@ const styles = StyleSheet.create({
   segment: { flex: 1, paddingVertical: 6, borderRadius: 7, alignItems: 'center' },
   segmentText: { fontSize: 14 },
   pickerValue: { flex: 1, fontSize: 17, textAlign: 'right' },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    padding: Spacing.four,
+  },
+  sheet: { borderRadius: 14, maxHeight: '80%', overflow: 'hidden' },
+  sheetTitle: { fontSize: 13, fontWeight: '600', padding: Spacing.three },
+  option: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  optionText: { fontSize: 17, flexShrink: 1 },
   button: { borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   buttonText: { fontSize: 17, fontWeight: '600' },
 });
