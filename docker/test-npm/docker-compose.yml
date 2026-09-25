@@ -9,7 +9,7 @@ services:
     container_name: npm-test
     restart: 'no'
     ports:
-      - '8081:80'
+      - '8480:80'
       - '8444:443'
       - '8181:81' # admin UI + API
     environment:
