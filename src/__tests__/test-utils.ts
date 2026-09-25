@@ -1,4 +1,11 @@
-type Reply = { status?: number; body?: unknown; raw?: string; throws?: Error };
+type Reply = {
+  status?: number;
+  body?: unknown;
+  raw?: string;
+  throws?: Error;
+  /** Hold the reply until this settles (to observe optimistic UI). */
+  wait?: Promise<unknown>;
+};
 
 /** Scripted global fetch: each call pops the next reply for its "METHOD path". */
 export function mockFetch(routes: Record<string, Reply | Reply[]>) {
@@ -18,6 +25,7 @@ export function mockFetch(routes: Record<string, Reply | Reply[]>) {
     const queue = queues.get(key);
     const reply = queue && (queue.length > 1 ? queue.shift()! : queue[0]);
     if (!reply) throw new Error(`Unexpected fetch ${key}`);
+    if (reply.wait) await reply.wait;
     if (reply.throws) throw reply.throws;
     const text = reply.raw ?? (reply.body === undefined ? '' : JSON.stringify(reply.body));
     return {
@@ -34,3 +42,9 @@ export const npmError = (status: number, message: string) => ({
   status,
   body: { error: { code: status, message } },
 });
+
+export function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((r) => (resolve = r));
+  return { promise, resolve };
+}

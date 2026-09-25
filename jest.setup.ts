@@ -9,3 +9,6 @@ jest.mock('expo-secure-store', () => {
     __reset: () => map.clear(),
   };
 });
+
+// Swipeable rows use Reanimated; its official mock replaces the native worklet runtime.
+jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));

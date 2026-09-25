@@ -1,0 +1,28 @@
+import type { ProxyHost } from '@/api/schemas';
+
+export const makeHost = (over: Partial<ProxyHost> = {}): ProxyHost => ({
+  id: 1,
+  created_on: '2026-09-25 07:33:57',
+  modified_on: '2026-09-25 07:33:57',
+  domain_names: ['app.example.com'],
+  forward_scheme: 'http',
+  forward_host: '192.168.0.50',
+  forward_port: 8080,
+  access_list_id: 0,
+  certificate_id: 0,
+  ssl_forced: false,
+  caching_enabled: false,
+  block_exploits: true,
+  advanced_config: '',
+  allow_websocket_upgrade: true,
+  http2_support: false,
+  hsts_enabled: false,
+  hsts_subdomains: false,
+  trust_forwarded_proto: false,
+  enabled: true,
+  locations: [],
+  meta: { nginx_online: true, nginx_err: null },
+  certificate: null,
+  access_list: null,
+  ...over,
+});

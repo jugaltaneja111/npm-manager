@@ -5,7 +5,13 @@ module.exports = {
       displayName: 'unit',
       preset: 'jest-expo/ios',
       testMatch: ['<rootDir>/src/**/*.test.{ts,tsx}'],
-      setupFiles: ['<rootDir>/jest.setup.ts'],
+      setupFiles: [
+        '<rootDir>/jest.setup.ts',
+        '<rootDir>/node_modules/react-native-gesture-handler/jestSetup.js',
+      ],
+      setupFilesAfterEnv: ['<rootDir>/jest.setup-after-env.ts'],
+      // Worklets' resolver picks its non-native (JS) implementation under Jest.
+      resolver: 'react-native-worklets/jest/resolver',
       moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
     },
     {

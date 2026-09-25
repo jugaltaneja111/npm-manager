@@ -16,7 +16,7 @@ import type { NpmSession } from '@/api/session';
 import { isPlainHttp } from '@/api/url';
 import { Badge, HttpWarningBadge } from '@/components/badge';
 import { ErrorView } from '@/components/error-view';
-import { Button } from '@/components/server-form';
+import { Button } from '@/components/form-controls';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useDashboard } from '@/hooks/use-dashboard';
 import { useActiveSession } from '@/hooks/use-session';
@@ -127,7 +127,13 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
 
       <View style={styles.grid}>
         {(Object.keys(HOST_TYPES) as HostType[]).map((type) => (
-          <HostCard key={type} label={HOST_TYPES[type].label} counts={counts[type]} />
+          <HostCard
+            key={type}
+            label={HOST_TYPES[type].label}
+            counts={counts[type]}
+            // Other host types get their screens in Phase 4.
+            onPress={type === 'proxy' ? () => router.push('/proxy-hosts') : undefined}
+          />
         ))}
       </View>
 
@@ -170,17 +176,36 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
   );
 }
 
-function HostCard({ label, counts }: { label: string; counts: HostCounts | null }) {
+function HostCard({
+  label,
+  counts,
+  onPress,
+}: {
+  label: string;
+  counts: HostCounts | null;
+  onPress?: () => void;
+}) {
   const theme = useTheme();
   const summary = counts
     ? `${counts.total} total, ${counts.enabled} enabled, ${counts.disabled} disabled, ${counts.offline} offline`
     : 'loading';
   return (
-    <View
-      style={[styles.card, styles.hostCard, { backgroundColor: theme.backgroundElement }]}
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [
+        styles.card,
+        styles.hostCard,
+        { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 },
+      ]}
       accessible
-      accessibilityLabel={`${label}: ${summary}`}>
-      <Text style={[styles.cardTitle, { color: theme.textSecondary }]}>{label}</Text>
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${label}: ${summary}`}
+      accessibilityHint={onPress ? `Opens ${label.toLowerCase()}` : undefined}>
+      <View style={styles.cardHeader}>
+        <Text style={[styles.cardTitle, { color: theme.textSecondary }]}>{label}</Text>
+        {onPress && <SymbolView name="chevron.right" size={14} tintColor={theme.textSecondary} />}
+      </View>
       <Text style={[styles.bigNumber, { color: theme.text }]}>{counts?.total ?? '–'}</Text>
       {counts && (
         <View style={styles.stats}>
@@ -191,7 +216,7 @@ function HostCard({ label, counts }: { label: string; counts: HostCounts | null 
           )}
         </View>
       )}
-    </View>
+    </Pressable>
   );
 }
 
@@ -219,6 +244,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   card: { borderRadius: 14, padding: Spacing.three, gap: Spacing.one },
   hostCard: { flexGrow: 1, flexBasis: 150 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardTitle: { fontSize: 13, fontWeight: '600' },
   bigNumber: { fontSize: 34, fontWeight: '700' },
   stats: { flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' },

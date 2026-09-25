@@ -4,7 +4,6 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,6 +19,7 @@ import type { TokenResponse } from '@/api/schemas';
 import { forgetSession } from '@/api/session';
 import { isPlainHttp, normalizeBaseUrl } from '@/api/url';
 import { HttpWarningBadge } from '@/components/badge';
+import { Button, Field, Section } from '@/components/form-controls';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTwoFactorPrompt } from '@/hooks/use-two-factor';
@@ -316,68 +316,6 @@ const labels: Record<keyof FormValues, string> = {
   password: 'Password',
 };
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const theme = useTheme();
-  return (
-    <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-        {title.toUpperCase()}
-      </Text>
-      <View style={[styles.group, { backgroundColor: theme.backgroundElement }]}>{children}</View>
-    </View>
-  );
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.field, { borderBottomColor: theme.backgroundSelected }]}>
-      <View style={styles.fieldRow}>
-        <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
-        <View style={styles.inputWrap}>{children}</View>
-      </View>
-      {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
-    </View>
-  );
-}
-
-export function Button({
-  label,
-  onPress,
-  disabled,
-  variant = 'primary',
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'destructive';
-}) {
-  const theme = useTheme();
-  const bg = variant === 'primary' ? theme.tint : theme.backgroundElement;
-  const fg = variant === 'primary' ? '#fff' : variant === 'destructive' ? theme.danger : theme.tint;
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 },
-      ]}>
-      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   container: {
     padding: Spacing.three,
@@ -386,23 +324,9 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  section: { gap: Spacing.one, marginTop: Spacing.two },
-  sectionTitle: { fontSize: 13, marginLeft: Spacing.three },
-  group: { borderRadius: 12, overflow: 'hidden' },
-  field: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  label: { fontSize: 17, minWidth: 80 },
-  inputWrap: { flex: 1 },
   input: { fontSize: 17, paddingVertical: Spacing.one },
-  error: { fontSize: 13, marginTop: Spacing.one },
   hint: { paddingHorizontal: Spacing.three, gap: Spacing.one },
   hintText: { fontSize: 13 },
   buttons: { gap: Spacing.three, marginTop: Spacing.four },
-  button: { borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
-  buttonText: { fontSize: 17, fontWeight: '600' },
   status: { fontSize: 15, textAlign: 'center' },
 });

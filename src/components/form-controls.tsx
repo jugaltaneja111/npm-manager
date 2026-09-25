@@ -1,0 +1,234 @@
+import { ActionSheetIOS, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { Fonts, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+/** Grouped iOS-style section with an uppercase caption and an optional footer note. */
+export function Section({
+  title,
+  footer,
+  children,
+}: {
+  title?: string;
+  footer?: string;
+  children: React.ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.section}>
+      {title && (
+        <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+          {title.toUpperCase()}
+        </Text>
+      )}
+      <View style={[styles.group, { backgroundColor: theme.backgroundElement }]}>{children}</View>
+      {footer && <Text style={[styles.footer, { color: theme.textSecondary }]}>{footer}</Text>}
+    </View>
+  );
+}
+
+/** A labelled row inside a Section; `stacked` puts the input below the label (multiline fields). */
+export function Field({
+  label,
+  error,
+  stacked,
+  children,
+}: {
+  label: string;
+  error?: string;
+  stacked?: boolean;
+  children: React.ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.field, { borderBottomColor: theme.backgroundSelected }]}>
+      <View style={stacked ? styles.fieldStacked : styles.fieldRow}>
+        <Text style={[styles.label, { color: stacked ? theme.textSecondary : theme.text }]}>
+          {label}
+        </Text>
+        <View style={stacked ? undefined : styles.inputWrap}>{children}</View>
+      </View>
+      {error && <Text style={[styles.error, { color: theme.danger }]}>{error}</Text>}
+    </View>
+  );
+}
+
+export function ToggleRow({
+  label,
+  value,
+  onChange,
+  disabled,
+  hint,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  disabled?: boolean;
+  hint?: string;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.field, styles.toggleRow, { borderBottomColor: theme.backgroundSelected }]}>
+      <View style={styles.inputWrap}>
+        <Text style={[styles.label, { color: disabled ? theme.textSecondary : theme.text }]}>
+          {label}
+        </Text>
+        {hint && <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text>}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        accessibilityLabel={label}
+        accessibilityHint={hint}
+      />
+    </View>
+  );
+}
+
+/** Small segmented control built from Pressables (no native module needed in Expo Go). */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  accessibilityLabel,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  accessibilityLabel: string;
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      style={[styles.segmented, { backgroundColor: theme.backgroundSelected }]}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={accessibilityLabel}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={`${accessibilityLabel}: ${o.label}`}
+            style={[styles.segment, selected && { backgroundColor: theme.background }]}>
+            <Text
+              style={[
+                styles.segmentText,
+                { color: theme.text, fontWeight: selected ? '600' : '400' },
+              ]}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Row showing the current choice; tapping opens a native iOS action sheet. */
+export function PickerRow<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  const current = options.find((o) => o.value === value)?.label ?? '—';
+  const open = () =>
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: label,
+        options: [...options.map((o) => o.label), 'Cancel'],
+        cancelButtonIndex: options.length,
+      },
+      (i) => {
+        if (i < options.length) onChange(options[i].value);
+      },
+    );
+  return (
+    <Pressable
+      onPress={open}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${current}`}
+      accessibilityHint="Opens a list of choices"
+      style={[styles.field, styles.toggleRow, { borderBottomColor: theme.backgroundSelected }]}>
+      <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
+      <Text
+        style={[styles.pickerValue, { color: disabled ? theme.textSecondary : theme.tint }]}
+        numberOfLines={1}>
+        {current} ▾
+      </Text>
+    </Pressable>
+  );
+}
+
+export function Button({
+  label,
+  onPress,
+  disabled,
+  variant = 'primary',
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  variant?: 'primary' | 'secondary' | 'destructive';
+}) {
+  const theme = useTheme();
+  const bg = variant === 'primary' ? theme.tint : theme.backgroundElement;
+  const fg = variant === 'primary' ? '#fff' : variant === 'destructive' ? theme.danger : theme.tint;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 },
+      ]}>
+      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export const formStyles = StyleSheet.create({
+  input: { fontSize: 17, paddingVertical: Spacing.one },
+  mono: { fontFamily: Fonts?.mono, fontSize: 14, minHeight: 120, textAlignVertical: 'top' },
+  multiline: { minHeight: 70, textAlignVertical: 'top' },
+});
+
+const styles = StyleSheet.create({
+  section: { gap: Spacing.one, marginTop: Spacing.two },
+  sectionTitle: { fontSize: 13, marginLeft: Spacing.three },
+  footer: { fontSize: 13, marginHorizontal: Spacing.three },
+  group: { borderRadius: 12, overflow: 'hidden' },
+  field: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  fieldStacked: { gap: Spacing.one },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 48 },
+  label: { fontSize: 17, minWidth: 80 },
+  hint: { fontSize: 13 },
+  inputWrap: { flex: 1 },
+  error: { fontSize: 13, marginTop: Spacing.one },
+  segmented: { flexDirection: 'row', borderRadius: 9, padding: 2 },
+  segment: { flex: 1, paddingVertical: 6, borderRadius: 7, alignItems: 'center' },
+  segmentText: { fontSize: 14 },
+  pickerValue: { flex: 1, fontSize: 17, textAlign: 'right' },
+  button: { borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+  buttonText: { fontSize: 17, fontWeight: '600' },
+});

@@ -10,6 +10,11 @@
  * `POST /api/users` is accepted unauthenticated and made admin, so we create the admin from `.env`.
  */
 
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 const baseUrl = (process.env.TEST_NPM_URL ?? '').replace(/\/+$/, '');
 const email = process.env.TEST_NPM_EMAIL ?? '';
 const password = process.env.TEST_NPM_PASSWORD ?? '';
@@ -74,6 +79,59 @@ async function ensure<T extends Named>(
   }
   await api('POST', listPath, payload);
   console.log(`  + ${label}`);
+}
+
+/**
+ * Custom ("other") certificate from a self-signed openssl cert, so the app's certificate picker and
+ * expiry warnings have data. Let's Encrypt can't issue certificates to this local instance.
+ */
+async function ensureSelfSignedCert(niceName: string, domain: string, days: number) {
+  const certs = await api<{ nice_name: string }[]>('GET', '/nginx/certificates');
+  if (certs.some((c) => c.nice_name === niceName)) {
+    console.log(`  = certificate "${niceName}" (exists)`);
+    return;
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'npm-seed-'));
+  try {
+    const key = join(dir, 'key.pem');
+    const crt = join(dir, 'cert.pem');
+    execFileSync(
+      'openssl',
+      [
+        'req',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-keyout',
+        key,
+        '-out',
+        crt,
+        '-days',
+        String(days),
+        '-subj',
+        `/CN=${domain}`,
+      ],
+      { stdio: 'ignore' },
+    );
+
+    const created = await api<{ id: number }>('POST', '/nginx/certificates', {
+      provider: 'other',
+      nice_name: niceName,
+    });
+    const form = new FormData();
+    form.append('certificate', new Blob([readFileSync(crt)]), 'cert.pem');
+    form.append('certificate_key', new Blob([readFileSync(key)]), 'key.pem');
+    const res = await fetch(`${baseUrl}/api/nginx/certificates/${created.id}/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    if (!res.ok) throw new Error(`upload certificate -> ${res.status}: ${await res.text()}`);
+    console.log(`  + certificate "${niceName}" (${days} days)`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 async function main() {
@@ -168,6 +226,9 @@ async function main() {
       meta: {},
     },
   );
+
+  await ensureSelfSignedCert('Test cert (expiring soon)', 'expiring.npm-test.local', 20);
+  await ensureSelfSignedCert('Test cert (valid)', '*.npm-test.local', 365);
 
   console.log('Seed complete');
 }

@@ -106,6 +106,9 @@ Every host object has `meta.nginx_online: boolean` and `meta.nginx_err: string|n
 - Timestamps look like `YYYY-MM-DD HH:mm:ss` (SQLite format, UTC). They are **not** ISO strings.
 - Create requires `domain_names`, `forward_scheme` (`http`|`https`), `forward_host` and `forward_port`. Optional fields: `certificate_id` (a number, `0` for none, or `"new"` to request a Let's Encrypt cert inline), `ssl_forced`, `hsts_enabled`, `hsts_subdomains`, `trust_forwarded_proto`, `http2_support`, `block_exploits`, `caching_enabled`, `allow_websocket_upgrade`, `access_list_id`, `advanced_config`, `enabled`, `meta`, `locations`.
 - `locations[]`: `{ id?, path, forward_scheme, forward_host, forward_port, forward_path?, advanced_config? }`.
+- Update (`PUT /{id}`) accepts the same keys as create and at least one of them. The app always sends the full
+  set built by `toPayload`; the integration tests round-trip an unchanged host to prove NPM accepts it.
+- A domain already used by another host is refused with a 400 whose message names the domain.
 - `trust_forwarded_proto` is new (not in the spec). It will appear in the edit form as "Trust Upstream Forwarded Proto".
 
 ### Redirection host
@@ -118,9 +121,15 @@ Create requires `incoming_port`, `forwarding_host` and `forwarding_port`. Option
 
 ## Certificates: `/nginx/certificates`
 
+- **The list response includes each custom certificate's private key** (`meta.certificate_key`) as well as
+  the certificate PEM. The app's zod schema drops `meta`, so keys never reach the query cache. Don't add `meta`
+  to that schema.
 - `GET /?expand=owner`: an array of `{ id, provider: "letsencrypt"|"other", nice_name, domain_names, expires_on, meta, … }`.
 - `POST /` requires `provider`. Also takes `nice_name`, `domain_names` and `meta` (see the table above). For a DNS challenge, set `meta.dns_challenge = true` plus `dns_provider` and `dns_provider_credentials`. List the available providers with `GET /dns-providers`.
 - `POST /{id}/renew`, `DELETE /{id}`, `GET /{id}/download` (zip), `POST /{id}/upload` (multipart, custom certs).
+  The upload file fields are `certificate`, `certificate_key` and optionally `certificate_intermediate`. NPM runs
+  openssl on them and sets `expires_on` and `domain_names` from the certificate's CN. The seed script uses this to
+  add two self-signed certificates: one expiring in 20 days, one in 365.
 - Helpers: `POST /test-http` (check whether domains are reachable for the HTTP-01 challenge) and `POST /validate` (validate an uploaded custom cert).
 - Let's Encrypt issuance cannot succeed on the local test instance, because no public DNS points at it. Those integration tests are skipped.
 

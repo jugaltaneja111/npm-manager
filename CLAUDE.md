@@ -31,20 +31,33 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 - `src/__tests__/`: unit/component tests (jest-expo/ios + RNTL).
 - `src/api/`: `http.ts` (the single fetch wrapper: timeout, error normalisation, zod validation), `auth.ts`
   (health/login/2FA/refresh), `session.ts` (`NpmSession`: per-server token lifecycle), `schemas.ts`, `url.ts`
-  (address normalisation), and one module per resource (`hosts.ts`, `certificates.ts`, `reports.ts`).
+  (address normalisation), and one module per resource (`proxy-hosts.ts`, `hosts.ts` (dashboard summaries),
+  `certificates.ts`, `access-lists.ts`, `reports.ts`).
 - `src/storage/secrets.ts`: SecureStore wrapper plus `memoryStore` for tests. Keys are `srv_<id>_password` and `srv_<id>_token`.
 - `src/store/servers.ts`: Zustand store for server metadata and the active id, persisted to SecureStore (`servers_v1`).
   It never holds the password.
-- `src/hooks/`: `useActiveSession`, `useDashboard`, `useTwoFactorPrompt` (iOS `Alert.prompt`).
-- `src/lib/`: pure helpers (query client, dates, dashboard maths). `src/components/`: shared UI.
+- `src/hooks/`: `useActiveSession`, `useDashboard`, `useTwoFactorPrompt` (iOS `Alert.prompt`), `useIsWide`,
+  and `use-proxy-hosts.ts` (list query, optimistic toggle, save and delete mutations).
+- `src/lib/`: pure helpers: query client, dates, dashboard maths, and `proxy-host-form.ts` (zod form schema,
+  host → form → payload mapping, filters). `src/components/`: shared UI (`form-controls.tsx` holds
+  Section/Field/ToggleRow/Segmented/PickerRow/Button).
 - Query keys always start with `['server', serverId, ...]` so a server's cache can be dropped in one go.
 - `scripts/seed-test-npm.ts`: runs with Node's native TS stripping (Node ≥ 22.18). Only erasable TS syntax is allowed there.
 - `docker/test-npm/`: compose file for the test instance. `data/` and `letsencrypt/` are gitignored.
 
 ## Decisions
 
+- iPad layout is built in React (`Sidebar` in the root layout plus list/detail panes in `proxy-hosts/index`
+  when width ≥ 768), not with `expo-router/unstable-split-view`. That module is alpha in SDK 57, root-only, and
+  its headers can't be customised (we need search bars and +/Edit buttons).
+- Proxy host detail screens read from the list query cache, so an optimistic toggle updates list and detail
+  together. Mutations invalidate `['server', id]`, which also refreshes the dashboard.
+- Swipe rows use RNGH `ReanimatedSwipeable`. The root layout wraps everything in `GestureHandlerRootView`.
 - Jest runs two projects in `jest.config.js`: `unit` (default `npm test`) and `integration` (needs npm-test running).
 - `babel.config.js` is added explicitly, because Jest needs it to transform RN's Flow sources.
+- The unit Jest project uses the worklets resolver plus the Reanimated mock, and RNGH's `jestSetup`.
+  `jest.setup-after-env.ts` raises timeouts for cold runs and filters one mock-only RNGH warning.
+  RNTL v14's `render`/`fireEvent` are async, so always `await` them.
 - Server metadata lives in SecureStore rather than AsyncStorage, which avoids a dependency outside the stack. The list is tiny.
 - A bare IP or host typed without a port gets `:81` (NPM's admin port). A dotted hostname without a scheme defaults to https.
 - NPM 2.15 API quirks the client must handle (details in `docs/npm-api.md`): no 401s (expired → 400, malformed → 500,
