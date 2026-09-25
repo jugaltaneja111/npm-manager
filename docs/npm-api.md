@@ -41,6 +41,11 @@ All paths below are relative to `<server>/api`. The server address is whatever t
   only matches metadata that _ends_ with the text. The app searches the 100 returned rows locally instead.
   Object types: proxy-host, redirection-host, dead-host, stream, certificate, access-list, user. Actions:
   created, updated, deleted, enabled, disabled, renewed.
+- **`certificate_id: "new"` on host create/update** makes NPM create the host _first_ and then run certbot.
+  If certbot fails you're left with a host without SSL, plus an error. The app doesn't use it: it requests the
+  certificate with `POST /nginx/certificates` for the host's domains, then saves the host with the new id.
+  If the host save then fails, the new certificate stays selected in the form so a retry doesn't request it
+  again (`useSaveWithCertificate`).
 - `GET /nginx/certificates/dns-providers` returns 86 providers in 2.15.1, each as `{ id, name, credentials }`.
   `credentials` is the ini template the app pre-fills.
 

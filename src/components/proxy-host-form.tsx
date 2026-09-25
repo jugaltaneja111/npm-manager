@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +15,7 @@ import type { ProxyHost } from '@/api/schemas';
 import type { NpmSession } from '@/api/session';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAccessListOptions, useSaveProxyHost } from '@/hooks/use-proxy-hosts';
+import { useSaveWithCertificate } from '@/hooks/use-certificates';
 import { useTheme } from '@/hooks/use-theme';
 import {
   emptyLocation,
@@ -35,7 +37,7 @@ import {
   Segmented,
   useBoxedInput,
 } from './form-controls';
-import { AdvancedSection } from './form-shell';
+import { AdvancedSection, CERTIFICATE_BUSY_TEXT, useSubmitState } from './form-shell';
 
 const SCHEMES = [
   { value: 'http' as const, label: 'http' },
@@ -56,11 +58,14 @@ export function ProxyHostForm({
   const theme = useTheme();
   const boxed = useBoxedInput();
   const save = useSaveProxyHost(serverId, session);
+  const withCert = useSaveWithCertificate(serverId, session);
+  const submitState = useSubmitState();
   const accessLists = useAccessListOptions(serverId, session);
 
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ProxyHostFormInput, unknown, ProxyHostFormOutput>({
     resolver: zodResolver(proxyHostFormSchema),
@@ -81,12 +86,19 @@ export function ProxyHostForm({
   });
 
   const submit = handleSubmit(async (values) => {
-    try {
-      const saved = await save.mutateAsync({ id: host?.id, body: toPayload(values) });
-      onDone(saved);
-    } catch {
-      // Shown below the form via `save.error`; the form stays open for another try.
-    }
+    let saved: ProxyHost | undefined;
+    // Errors are shown below the form; it stays open for another try.
+    const ok = await submitState.run(() =>
+      withCert.run(
+        values,
+        values.domains,
+        (id) => setValue('certificate_id', id),
+        async (v) => {
+          saved = await save.mutateAsync({ id: host?.id, body: toPayload(v) });
+        },
+      ),
+    );
+    if (ok && saved) onDone(saved);
   });
 
   return (
@@ -294,7 +306,15 @@ export function ProxyHostForm({
 
       <AdvancedSection control={control} />
 
-      {save.error && <ErrorView error={save.error} />}
+      {submitState.error ? <ErrorView error={submitState.error} /> : null}
+      {isSubmitting && withCert.requesting && (
+        <View style={styles.busy} accessibilityLiveRegion="polite">
+          <ActivityIndicator />
+          <Text style={[styles.busyText, { color: theme.textSecondary }]}>
+            {CERTIFICATE_BUSY_TEXT}
+          </Text>
+        </View>
+      )}
       <View style={styles.buttons}>
         <Button
           label={isSubmitting ? 'Saving…' : host ? 'Save changes' : 'Create proxy host'}
@@ -326,5 +346,7 @@ const styles = StyleSheet.create({
   locationTitle: { fontSize: 13, fontWeight: '600' },
   addLocation: { padding: Spacing.three },
   shortMono: { minHeight: 60 },
+  busy: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', padding: Spacing.three },
+  busyText: { flex: 1, fontSize: 14 },
   buttons: { gap: Spacing.three, marginTop: Spacing.three },
 });

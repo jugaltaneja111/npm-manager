@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import {
@@ -8,9 +9,10 @@ import {
   listDnsProviders,
   renewCertificate,
 } from '@/api/certificates';
-import { describeError } from '@/api/errors';
+import { describeError, sentence } from '@/api/errors';
 import type { CertificateDetail, LetsEncryptInput } from '@/api/schemas';
 import type { NpmSession } from '@/api/session';
+import { NEW_CERTIFICATE, newCertificateRequest } from '@/lib/form-fields';
 
 import { confirmDelete, hapticSuccess, useDeleteResource, useResourceList } from './use-resource';
 
@@ -64,3 +66,46 @@ export const confirmDeleteCertificate = (title: string, onConfirm: () => void) =
     'Hosts using this certificate will stop serving HTTPS. This cannot be undone.',
     onConfirm,
   );
+
+type NewCertValues = {
+  certificate_id: number;
+  le_challenge: 'http' | 'dns';
+  le_dns_provider: string;
+  le_dns_credentials: string;
+  le_propagation: string;
+};
+
+/**
+ * Saves a host whose form may say "new Let's Encrypt certificate": requests the certificate first
+ * (nothing is saved if that fails), selects it in the form via `select` so a retry doesn't request
+ * another, then saves the host with the new certificate id.
+ */
+export function useSaveWithCertificate(serverId: string, session: NpmSession) {
+  const create = useCreateLetsEncrypt(serverId, session);
+  const [requesting, setRequesting] = useState(false);
+
+  const run = async <V extends NewCertValues>(
+    values: V,
+    domains: string[],
+    select: (certificateId: number) => void,
+    save: (values: V) => Promise<unknown>,
+  ) => {
+    if (values.certificate_id !== NEW_CERTIFICATE) return save(values);
+    setRequesting(true);
+    let certificateId: number;
+    try {
+      certificateId = (await create.mutateAsync(newCertificateRequest(values, domains))).id;
+    } finally {
+      setRequesting(false);
+    }
+    select(certificateId);
+    try {
+      return await save({ ...values, certificate_id: certificateId });
+    } catch (err) {
+      throw new Error(
+        `${sentence(describeError(err))} The new certificate was issued and is now selected, so saving again won't request another.`,
+      );
+    }
+  };
+  return { run, requesting };
+}

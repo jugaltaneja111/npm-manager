@@ -4,11 +4,12 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import type { NpmSession } from '@/api/session';
-import { Field, PickerRow, Section, Segmented } from '@/components/form-controls';
+import { Field, Section, Segmented } from '@/components/form-controls';
+import { LetsEncryptFields } from '@/components/lets-encrypt-fields';
 import { FormShell, TextField, useSubmitState } from '@/components/form-shell';
 import { NoServer } from '@/components/no-server';
 import { Spacing } from '@/constants/theme';
-import { useCreateLetsEncrypt, useDnsProviders } from '@/hooks/use-certificates';
+import { useCreateLetsEncrypt } from '@/hooks/use-certificates';
 import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -19,10 +20,6 @@ import {
   type LetsEncryptFormOutput,
 } from '@/lib/certificate-form';
 
-const CHALLENGES = [
-  { value: 'http' as const, label: 'HTTP' },
-  { value: 'dns' as const, label: 'DNS' },
-];
 const KEY_TYPES = [
   { value: 'ecdsa' as const, label: 'ECDSA' },
   { value: 'rsa' as const, label: 'RSA' },
@@ -51,12 +48,10 @@ function RequestForm({
 }) {
   const theme = useTheme();
   const create = useCreateLetsEncrypt(serverId, session);
-  const providers = useDnsProviders(serverId, session);
   const submitState = useSubmitState();
   const {
     control,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LetsEncryptFormInput, unknown, LetsEncryptFormOutput>({
     resolver: zodResolver(letsEncryptFormSchema),
@@ -68,11 +63,6 @@ function RequestForm({
     if (await submitState.run(() => create.mutateAsync(letsEncryptPayload(v))))
       goBackOr('/certificates');
   });
-
-  const providerOptions = [
-    { value: '', label: 'Choose…' },
-    ...(providers.data ?? []).map((p) => ({ value: p.id, label: p.name })),
-  ];
 
   return (
     <FormShell
@@ -101,65 +91,17 @@ function RequestForm({
             ? 'Let’s Encrypt connects to these domains on port 80, so they must already point at this NPM server from the internet.'
             : 'NPM creates a DNS record through your provider’s API. Works for wildcards and servers not reachable from the internet.'
         }>
-        <Field label="Method">
-          <Controller
-            control={control}
-            name="challenge"
-            render={({ field }) => (
-              <Segmented
-                options={CHALLENGES}
-                value={field.value}
-                onChange={field.onChange}
-                accessibilityLabel="Challenge"
-              />
-            )}
-          />
-        </Field>
-        {challenge === 'dns' && (
-          <>
-            <Controller
-              control={control}
-              name="dns_provider"
-              render={({ field }) => (
-                <PickerRow
-                  label="DNS provider"
-                  value={field.value}
-                  options={providerOptions}
-                  onChange={(id) => {
-                    field.onChange(id);
-                    // Pre-fill the credentials template NPM provides for this provider.
-                    const template = providers.data?.find((p) => p.id === id)?.credentials ?? '';
-                    setValue('dns_provider_credentials', template);
-                  }}
-                  disabled={!providers.data}
-                />
-              )}
-            />
-            {errors.dns_provider?.message && (
-              <Text style={[styles.error, { color: theme.danger }]}>
-                {errors.dns_provider.message}
-              </Text>
-            )}
-            <TextField
-              control={control}
-              name="dns_provider_credentials"
-              label="Credentials"
-              error={errors.dns_provider_credentials?.message}
-              stacked
-              mono
-              multiline
-              placeholder="Pick a provider to see the template"
-            />
-            <TextField
-              control={control}
-              name="propagation_seconds"
-              label="Propagation (s)"
-              error={errors.propagation_seconds?.message}
-              keyboardType="number-pad"
-              placeholder="provider default"
-            />
-          </>
-        )}
+        <LetsEncryptFields
+          control={control}
+          serverId={serverId}
+          session={session}
+          names={{
+            challenge: 'challenge',
+            provider: 'dns_provider',
+            credentials: 'dns_provider_credentials',
+            propagation: 'propagation_seconds',
+          }}
+        />
       </Section>
       <Section title="Key">
         <Field label="Key type">

@@ -9,8 +9,10 @@ import {
 import type { NpmSession } from '@/api/session';
 import { useCertificateOptions } from '@/hooks/use-proxy-hosts';
 import { daysUntil, parseNpmDate } from '@/lib/dates';
+import { NEW_CERTIFICATE } from '@/lib/form-fields';
 
 import { PickerRow, Section, ToggleRow } from './form-controls';
+import { LetsEncryptFields } from './lets-encrypt-fields';
 
 /**
  * Certificate picker plus the SSL switches (gated on a certificate, HSTS subdomains on HSTS).
@@ -35,11 +37,15 @@ export function SslFormSection<T extends FieldValues>({
   const certs = useCertificateOptions(serverId, session);
   const cert = useController({ control, name: 'certificate_id' as Path<T> });
   const hsts = useWatch({ control, name: 'hsts_enabled' as Path<T> }) as boolean | undefined;
+  const leChallenge = useWatch({ control, name: 'le_challenge' as Path<T> }) as string | undefined;
   const certificateId = cert.field.value as number;
-  const hasCert = certificateId > 0;
+  const isNew = certificateId === NEW_CERTIFICATE;
+  const hasCert = certificateId > 0 || isNew;
 
   const options = [
     { value: 0, label: 'None' },
+    // Streams can't request certificates inline (NPM's stream form doesn't either).
+    ...(flags ? [{ value: NEW_CERTIFICATE, label: "＋ New Let's Encrypt certificate" }] : []),
     ...(certs.data ?? []).map((c) => {
       const ms = parseNpmDate(c.expires_on);
       const days = ms !== null ? daysUntil(ms) : null;
@@ -48,7 +54,7 @@ export function SslFormSection<T extends FieldValues>({
     }),
   ];
   // Keep the current selection visible even before the list has loaded.
-  if (hasCert && !options.some((o) => o.value === certificateId)) {
+  if (certificateId > 0 && !options.some((o) => o.value === certificateId)) {
     options.push({ value: certificateId, label: currentCertificateName ?? `#${certificateId}` });
   }
 
@@ -56,9 +62,15 @@ export function SslFormSection<T extends FieldValues>({
     <Section
       title="SSL"
       footer={
-        hasCert || !flags
-          ? undefined
-          : 'Choose a certificate to enable the SSL options. Request new certificates on the Certificates screen.'
+        isNew
+          ? `Requested for this host's domains when you save, using your NPM account email. ${
+              leChallenge === 'dns'
+                ? 'NPM creates a DNS record through your provider’s API.'
+                : 'The domains must already point at this NPM server from the internet (port 80).'
+            } This can take a few minutes.`
+          : hasCert || !flags
+            ? undefined
+            : 'Choose a certificate, or request a new one, to enable the SSL options.'
       }>
       <PickerRow
         label="Certificate"
@@ -66,6 +78,7 @@ export function SslFormSection<T extends FieldValues>({
         options={options}
         onChange={cert.field.onChange}
       />
+      {isNew && <LetsEncryptFields control={control} serverId={serverId} session={session} />}
       {flags && (
         <>
           <Bool control={control} name="ssl_forced" label="Force SSL" disabled={!hasCert} />

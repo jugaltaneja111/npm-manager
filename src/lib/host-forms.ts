@@ -9,7 +9,14 @@ import type {
   StreamInput,
 } from '@/api/schemas';
 
-import { domainsField, portField, sslDefaults, sslFormFields, sslPayload } from './form-fields';
+import {
+  domainsField,
+  newCertificateRules,
+  portField,
+  sslDefaults,
+  sslFormFields,
+  sslPayload,
+} from './form-fields';
 import type { FilterAccessors } from './resource-filter';
 
 // ---- Redirection hosts ----
@@ -23,16 +30,18 @@ export const HTTP_CODES = [
   { value: 308, label: '308 Permanent redirect' },
 ];
 
-export const redirectionFormSchema = z.object({
-  domains: domainsField,
-  forward_scheme: z.enum(['auto', 'http', 'https']),
-  forward_domain_name: z.string().trim().min(1, 'Enter where to redirect to'),
-  forward_http_code: z.number().int().min(300).max(308),
-  preserve_path: z.boolean(),
-  block_exploits: z.boolean(),
-  advanced_config: z.string(),
-  ...sslFormFields,
-});
+export const redirectionFormSchema = z
+  .object({
+    domains: domainsField,
+    forward_scheme: z.enum(['auto', 'http', 'https']),
+    forward_domain_name: z.string().trim().min(1, 'Enter where to redirect to'),
+    forward_http_code: z.number().int().min(300).max(308),
+    preserve_path: z.boolean(),
+    block_exploits: z.boolean(),
+    advanced_config: z.string(),
+    ...sslFormFields,
+  })
+  .superRefine(newCertificateRules);
 export type RedirectionFormInput = z.input<typeof redirectionFormSchema>;
 export type RedirectionFormOutput = z.output<typeof redirectionFormSchema>;
 
@@ -70,11 +79,13 @@ export const redirectionAccessors: FilterAccessors<RedirectionHost> = {
 
 // ---- 404 hosts ----
 
-export const deadHostFormSchema = z.object({
-  domains: domainsField,
-  advanced_config: z.string(),
-  ...sslFormFields,
-});
+export const deadHostFormSchema = z
+  .object({
+    domains: domainsField,
+    advanced_config: z.string(),
+    ...sslFormFields,
+  })
+  .superRefine(newCertificateRules);
 export type DeadHostFormInput = z.input<typeof deadHostFormSchema>;
 export type DeadHostFormOutput = z.output<typeof deadHostFormSchema>;
 

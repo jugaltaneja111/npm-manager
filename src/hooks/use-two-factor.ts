@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { Alert, Platform } from 'react-native';
 
 import { verifyTwoFactor } from '@/api/auth';
-import { describeError } from '@/api/errors';
+import { describeError, sentence } from '@/api/errors';
 import type { TokenResponse } from '@/api/schemas';
 import { promptForText } from '@/components/text-prompt';
 
@@ -38,8 +38,7 @@ export function useTwoFactorPrompt() {
         try {
           return await verifyTwoFactor(baseUrl, challengeToken, code);
         } catch (err) {
-          const reason = describeError(err);
-          message = `${reason}${/[.!?]$/.test(reason) ? '' : '.'} Try again.`;
+          message = `${sentence(describeError(err))} Try again.`;
         }
       }
     },

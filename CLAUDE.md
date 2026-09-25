@@ -66,6 +66,9 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 - Query keys per server: `proxy-hosts`, `redirection-hosts`, `dead-hosts`, `streams`, `certificates`
   (summary: dashboard and pickers), `certificate-details`, `access-lists` (detailed),
   `access-list-names` (picker), `audit-log`, `dns-providers`. Every mutation invalidates `['server', id]`.
+- Host forms (proxy, redirection, 404) can request a new Let's Encrypt certificate inline: picker value
+  `NEW_CERTIFICATE` (-1) plus `le_*` form fields, validated by `newCertificateRules`, saved via
+  `useSaveWithCertificate` (certificate first, then host). `sslPayload` throws if -1 ever reaches the API.
 - App lock: `expo-local-authentication` with passcode fallback. It locks at launch and after 60s in the
   background, and covers content while the app is inactive (app switcher). **Face ID does not work in
   Expo Go on iOS** (Expo docs); there it falls back to the passcode. The `faceIDPermission` plugin config

@@ -13,7 +13,14 @@ import {
   Value,
 } from '@/components/detail-parts';
 import { Field, PickerRow, Section, Segmented } from '@/components/form-controls';
-import { AdvancedSection, FormShell, TextField, useSubmitState } from '@/components/form-shell';
+import {
+  AdvancedSection,
+  CERTIFICATE_BUSY_TEXT,
+  FormShell,
+  TextField,
+  useSubmitState,
+} from '@/components/form-shell';
+import { useSaveWithCertificate } from '@/hooks/use-certificates';
 import { OfflineBadge, SslBadge } from '@/components/row-badges';
 import { Bool, SslFormSection } from '@/components/ssl-form-section';
 import { hostStatus, isOffline } from '@/lib/host-status';
@@ -99,16 +106,26 @@ function RedirectionForm({
   onDone,
 }: Parameters<HostDef<RedirectionHost, RedirectionHostInput>['Form']>[0]) {
   const submitState = useSubmitState();
+  const withCert = useSaveWithCertificate(serverId, session);
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<RedirectionFormInput, unknown, RedirectionFormOutput>({
     resolver: zodResolver(redirectionFormSchema),
     defaultValues: redirectionDefaults(item),
   });
   const submit = handleSubmit(async (v) => {
-    if (await submitState.run(() => save(redirectionPayload(v)))) onDone();
+    const saved = await submitState.run(() =>
+      withCert.run(
+        v,
+        v.domains,
+        (id) => setValue('certificate_id', id),
+        (values) => save(redirectionPayload(values)),
+      ),
+    );
+    if (saved) onDone();
   });
 
   return (
@@ -116,6 +133,7 @@ function RedirectionForm({
       submitLabel={item ? 'Save changes' : 'Create redirection host'}
       onSubmit={submit}
       submitting={isSubmitting}
+      busyText={withCert.requesting ? CERTIFICATE_BUSY_TEXT : undefined}
       error={submitState.error}>
       <Section
         title="Details"

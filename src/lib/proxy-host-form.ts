@@ -2,7 +2,14 @@ import { z } from 'zod';
 
 import type { ProxyHost, ProxyHostInput } from '@/api/schemas';
 
-import { domainsField, portField, sslFormFields, sslPayload } from './form-fields';
+import {
+  domainsField,
+  newCertificateRules,
+  portField,
+  sslDefaults,
+  sslFormFields,
+  sslPayload,
+} from './form-fields';
 import {
   filterAndSort,
   type FilterAccessors,
@@ -21,21 +28,23 @@ export const locationFormSchema = z.object({
   advanced_config: z.string(),
 });
 
-export const proxyHostFormSchema = z.object({
-  /** One domain per line (commas and spaces also split). */
-  domains: domainsField,
-  forward_scheme: z.enum(['http', 'https']),
-  forward_host: z.string().trim().min(1, 'Enter the forward host or IP').max(255),
-  forward_port: portField,
-  ...sslFormFields,
-  access_list_id: z.number().int().min(0),
-  trust_forwarded_proto: z.boolean(),
-  block_exploits: z.boolean(),
-  caching_enabled: z.boolean(),
-  allow_websocket_upgrade: z.boolean(),
-  advanced_config: z.string(),
-  locations: z.array(locationFormSchema),
-});
+export const proxyHostFormSchema = z
+  .object({
+    /** One domain per line (commas and spaces also split). */
+    domains: domainsField,
+    forward_scheme: z.enum(['http', 'https']),
+    forward_host: z.string().trim().min(1, 'Enter the forward host or IP').max(255),
+    forward_port: portField,
+    ...sslFormFields,
+    access_list_id: z.number().int().min(0),
+    trust_forwarded_proto: z.boolean(),
+    block_exploits: z.boolean(),
+    caching_enabled: z.boolean(),
+    allow_websocket_upgrade: z.boolean(),
+    advanced_config: z.string(),
+    locations: z.array(locationFormSchema),
+  })
+  .superRefine(newCertificateRules);
 
 export type ProxyHostFormInput = z.input<typeof proxyHostFormSchema>;
 export type ProxyHostFormOutput = z.output<typeof proxyHostFormSchema>;
@@ -57,12 +66,8 @@ export function formDefaults(host?: ProxyHost): ProxyHostFormInput {
       forward_scheme: 'http',
       forward_host: '',
       forward_port: '',
-      certificate_id: 0,
+      ...sslDefaults(),
       access_list_id: 0,
-      ssl_forced: false,
-      http2_support: false,
-      hsts_enabled: false,
-      hsts_subdomains: false,
       trust_forwarded_proto: false,
       block_exploits: false,
       caching_enabled: false,
@@ -76,12 +81,8 @@ export function formDefaults(host?: ProxyHost): ProxyHostFormInput {
     forward_scheme: host.forward_scheme,
     forward_host: host.forward_host,
     forward_port: String(host.forward_port),
-    certificate_id: host.certificate_id,
+    ...sslDefaults(host),
     access_list_id: host.access_list_id,
-    ssl_forced: host.ssl_forced,
-    http2_support: host.http2_support,
-    hsts_enabled: host.hsts_enabled,
-    hsts_subdomains: host.hsts_subdomains,
     trust_forwarded_proto: host.trust_forwarded_proto ?? false,
     block_exploits: host.block_exploits,
     caching_enabled: host.caching_enabled,

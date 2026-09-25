@@ -5,7 +5,14 @@ import { deadHostApi } from '@/api/dead-hosts';
 import type { DeadHost, DeadHostInput } from '@/api/schemas';
 import { CodeSection, DetailPage, SslSection, StatusSection } from '@/components/detail-parts';
 import { Section } from '@/components/form-controls';
-import { AdvancedSection, FormShell, TextField, useSubmitState } from '@/components/form-shell';
+import {
+  AdvancedSection,
+  CERTIFICATE_BUSY_TEXT,
+  FormShell,
+  TextField,
+  useSubmitState,
+} from '@/components/form-shell';
+import { useSaveWithCertificate } from '@/hooks/use-certificates';
 import { OfflineBadge, SslBadge } from '@/components/row-badges';
 import { SslFormSection } from '@/components/ssl-form-section';
 import { hostStatus, isOffline } from '@/lib/host-status';
@@ -67,22 +74,33 @@ function DeadHostForm({
   onDone,
 }: Parameters<HostDef<DeadHost, DeadHostInput>['Form']>[0]) {
   const submitState = useSubmitState();
+  const withCert = useSaveWithCertificate(serverId, session);
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<DeadHostFormInput, unknown, DeadHostFormOutput>({
     resolver: zodResolver(deadHostFormSchema),
     defaultValues: deadHostDefaults(item),
   });
   const submit = handleSubmit(async (v) => {
-    if (await submitState.run(() => save(deadHostPayload(v)))) onDone();
+    const saved = await submitState.run(() =>
+      withCert.run(
+        v,
+        v.domains,
+        (id) => setValue('certificate_id', id),
+        (values) => save(deadHostPayload(values)),
+      ),
+    );
+    if (saved) onDone();
   });
   return (
     <FormShell
       submitLabel={item ? 'Save changes' : 'Create 404 host'}
       onSubmit={submit}
       submitting={isSubmitting}
+      busyText={withCert.requesting ? CERTIFICATE_BUSY_TEXT : undefined}
       error={submitState.error}>
       <Section
         title="Details"

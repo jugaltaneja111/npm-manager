@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from 'react-native';
 import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -7,6 +15,9 @@ import { useTheme } from '@/hooks/use-theme';
 
 import { ErrorView } from './error-view';
 import { Button, Field, formStyles, Section, useBoxedInput } from './form-controls';
+
+export const CERTIFICATE_BUSY_TEXT =
+  'Requesting the Let’s Encrypt certificate… certbot runs on the server and can take a few minutes. Keep the app open.';
 
 /**
  * Scrollable form with NPM's error (if saving failed) and the submit button.
@@ -18,12 +29,15 @@ export function FormShell({
   onSubmit,
   submitting,
   error,
+  busyText,
 }: {
   children: React.ReactNode;
   submitLabel: string;
   onSubmit: () => Promise<void>;
   submitting: boolean;
   error: unknown;
+  /** Shown with a spinner while submitting (e.g. a certificate request that takes minutes). */
+  busyText?: string;
 }) {
   const theme = useTheme();
   return (
@@ -35,6 +49,12 @@ export function FormShell({
       contentContainerStyle={styles.container}>
       {children}
       {error ? <ErrorView error={error} /> : null}
+      {submitting && busyText ? (
+        <View style={styles.busy} accessibilityLiveRegion="polite">
+          <ActivityIndicator />
+          <Text style={[styles.busyText, { color: theme.textSecondary }]}>{busyText}</Text>
+        </View>
+      ) : null}
       <View style={styles.buttons}>
         <Button
           label={submitting ? 'Saving…' : submitLabel}
@@ -143,4 +163,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.six,
   },
   buttons: { gap: Spacing.three, marginTop: Spacing.three },
+  busy: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', padding: Spacing.three },
+  busyText: { flex: 1, fontSize: 14 },
 });
