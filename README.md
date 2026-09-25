@@ -34,24 +34,50 @@ npm run npm-test:down         # stop; add `-v` to the compose command to wipe it
 
 See `docs/npm-api.md` for the verified NPM API notes and `CLAUDE.md` for architecture and conventions.
 
-## Standalone builds (EAS): networking notes
+## Install on iPhone / iPad (EAS Build)
 
-Expo Go allows plain-HTTP and local-network access. A standalone build does not unless it is configured in `app.json`.
-Phase 5 adds this for real. Until then, the shape is:
+`eas.json` has three profiles:
+
+| Profile       | What it builds                                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `preview`     | A normal app for your own registered devices (ad hoc, "internal distribution"). This is the one to use.          |
+| `production`  | App Store / TestFlight build; the build number increments automatically.                                         |
+| `development` | A dev client that replaces Expo Go. It needs `expo-dev-client` installed first, which is not in the project yet. |
+
+You need a paid **Apple Developer Program** membership: iOS won't install internal builds without one.
+No Mac is needed; EAS builds in the cloud and manages the certificates and provisioning profile.
+
+```bash
+npx eas-cli@latest login                 # your Expo account
+npx eas-cli@latest init                  # once: links this folder to an EAS project (adds the projectId to app.json)
+npx eas-cli@latest device:create         # once per device: open the link on the iPhone and iPad to register them
+npx eas-cli@latest build -p ios --profile preview
+```
+
+The build command asks for your Apple ID the first time, then creates the distribution certificate and an ad hoc
+profile that contains the registered devices. When it finishes, open the build page on the iPhone or iPad (or scan
+its QR code) and tap **Install**. A device registered later needs a new build.
+
+For Android, `npx eas-cli@latest build -p android --profile preview` produces an `.apk` you can install directly.
+
+### Networking in a standalone build
+
+Expo Go allows everything. A real build follows App Transport Security, configured in `app.json`:
 
 ```json
-{
-  "expo": {
-    "ios": {
-      "infoPlist": {
-        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
-        "NSLocalNetworkUsageDescription": "NPM Manager connects to Nginx Proxy Manager servers on your local network."
-      }
-    }
+"ios": {
+  "infoPlist": {
+    "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
+    "NSLocalNetworkUsageDescription": "NPM Manager connects to your Nginx Proxy Manager servers on your local network."
   }
 }
 ```
 
-`NSAllowsLocalNetworking` covers `.local` and unqualified hostnames. How ATS treats plain `http://` to raw IPs
-(LAN `192.168.x` or Tailscale `100.x`) needs to be verified on a real preview build in Phase 5, before we
-consider a broader `NSAllowsArbitraryLoads` exception. HTTPS addresses need no exception.
+- `NSAllowsLocalNetworking` allows plain `http://` to **IP addresses** (LAN `192.168.x.x`, Tailscale `100.x.x.x`),
+  `.local` names and single-word hostnames. Since iOS 17, IP addresses need this key; without it they're blocked.
+- `https://` addresses need nothing.
+- Plain `http://` to a **dotted hostname** such as `http://npm.home.lan` is still blocked. Use the IP, or HTTPS.
+- The first connection to a LAN address shows iOS's **Local Network** permission prompt, using the text above.
+  If you deny it, turn it back on in Settings → Privacy & Security → Local Network → NPM Manager.
+- Android release builds block plain `http://` by default. Allowing it needs `expo-build-properties`
+  (`usesCleartextTraffic`), which isn't added yet.
