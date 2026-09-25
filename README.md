@@ -60,6 +60,14 @@ its QR code) and tap **Install**. A device registered later needs a new build.
 
 For Android, `npx eas-cli@latest build -p android --profile preview` produces an `.apk` you can install directly.
 
+### Sideloading without an Apple Developer account
+
+`.github/workflows/ios-unsigned.yml` builds an **unsigned `.ipa`** on a GitHub Actions Mac (Actions tab →
+"iOS unsigned IPA" → Run workflow, then download the artifact). Sideload it with SideStore, AltStore or Sideloadly,
+which sign it with your normal Apple ID. With a free Apple ID the app expires after 7 days (refresh to renew) and at most
+3 sideloaded apps can be active. macOS minutes are free on public repos. On private repos they come out of the monthly
+allowance at 10× the Linux rate.
+
 ### Networking in a standalone build
 
 Expo Go allows everything. A real build follows App Transport Security, configured in `app.json`:

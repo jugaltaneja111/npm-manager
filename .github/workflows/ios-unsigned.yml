@@ -1,0 +1,57 @@
+# Builds an unsigned .ipa for sideloading (SideStore, AltStore or Sideloadly re-sign it with your
+# Apple ID). No Apple Developer account or secrets needed. Run it from the Actions tab.
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # Expo SDK 57 needs Xcode 26.4 or later.
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generate the native iOS project
+        run: npx expo prebuild --platform ios --clean
+        env:
+          CI: 1
+
+      - name: Build (no code signing)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/NPMManager.xcworkspace \
+            -scheme NPMManager \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 200
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/NPMManager.app Payload/
+          VERSION=$(node -p "require('./app.json').expo.version")
+          zip -qry "NPMManager-${VERSION}-unsigned.ipa" Payload
+          ls -lh *.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NPMManager-unsigned-ipa
+          path: '*.ipa'
+          retention-days: 30
