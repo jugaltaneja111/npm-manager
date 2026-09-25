@@ -20,6 +20,7 @@ export const SECTIONS: Section[] = [
   { href: '/certificates', match: '/certificates', label: 'Certificates', icon: 'certificate' },
   { href: '/access-lists', match: '/access-lists', label: 'Access Lists', icon: 'accessList' },
   { href: '/audit-log', match: '/audit-log', label: 'Audit Log', icon: 'auditLog' },
+  { href: '/logs', match: '/logs', label: 'Logs', icon: 'logs' },
   { href: '/settings', match: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
@@ -30,3 +31,9 @@ export const HOST_TYPE_ROUTES: Record<HostType, Href> = {
   stream: '/streams',
   dead: '/dead-hosts',
 };
+
+/** Host log route for a host type and id (NPM 2.16+ log viewer). */
+export const hostLogsHref = (hostType: HostType, hostId: number, title: string): Href => ({
+  pathname: '/logs/[hostType]/[hostId]',
+  params: { hostType, hostId: String(hostId), title },
+});

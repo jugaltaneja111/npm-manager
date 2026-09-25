@@ -31,6 +31,7 @@ const title = (h: DeadHost) => h.domain_names[0] ?? `404 host #${h.id}`;
 
 export const deadHosts: HostDef<DeadHost, DeadHostInput> = {
   key: 'dead-hosts',
+  hostType: 'dead',
   api: deadHostApi,
   noun: '404 hosts',
   singular: '404 host',
@@ -51,12 +52,13 @@ export const deadHosts: HostDef<DeadHost, DeadHostInput> = {
         </>
       ) : undefined,
   }),
-  Detail: ({ item, onToggle, onEdit, onDelete }) => (
+  Detail: ({ item, onToggle, onEdit, onDelete, onLogs }) => (
     <DetailPage
       titles={item.domain_names}
       subtitle="Every request gets 404 Not Found"
       onEdit={onEdit}
       onDelete={onDelete}
+      onLogs={onLogs}
       deleteLabel="Delete 404 host">
       <StatusSection item={item} onToggle={onToggle} />
       <SslSection item={item} />

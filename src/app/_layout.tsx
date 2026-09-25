@@ -73,6 +73,11 @@ export default function RootLayout() {
                   options={{ title: "Let's Encrypt Certificate", ...modal }}
                 />
                 <Stack.Screen name="audit-log/index" options={section('Audit Log')} />
+                <Stack.Screen name="logs/index" options={section('Logs')} />
+                <Stack.Screen
+                  name="logs/[hostType]/[hostId]"
+                  options={{ title: 'Logs', headerLargeTitle: false }}
+                />
                 <Stack.Screen name="settings/index" options={section('Settings')} />
                 <Stack.Screen
                   name="servers/index"

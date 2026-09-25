@@ -17,6 +17,7 @@ import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { hostStatus, isOffline } from '@/lib/host-status';
 import { hostTarget, hostTitle, proxyHostAccessors } from '@/lib/proxy-host-form';
+import { hostLogsHref } from '@/lib/sections';
 
 export default function ProxyHostsScreen() {
   const active = useActiveSession();
@@ -78,6 +79,7 @@ function ProxyHosts({ serverId, session }: { serverId: string; session: NpmSessi
           onToggle={(enabled) => toggle.mutate({ id: h.id, enabled })}
           onEdit={() => edit(h.id)}
           onDelete={() => del(h, clear)}
+          onLogs={() => router.push(hostLogsHref('proxy', h.id, hostTitle(h)))}
         />
       )}
       detailHref={(id) => ({ pathname: '/proxy-hosts/[id]', params: { id } })}

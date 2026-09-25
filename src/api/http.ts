@@ -17,6 +17,9 @@ export type RequestOptions<T> = {
   timeoutMs?: number;
 };
 
+/** Pause before repeating a read that lost its connection. */
+export const RELOAD_RETRY_DELAY_MS = 300;
+
 /**
  * Single low-level request to NPM. Never logs headers, tokens or bodies.
  * Throws ApiError (network/timeout/http/auth) or SchemaError.
@@ -29,9 +32,8 @@ export async function request<T>(opts: RequestOptions<T>): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
-  let res: Response;
-  try {
-    res = await fetch(url.toString(), {
+  const send = () =>
+    fetch(url.toString(), {
       method,
       signal: controller.signal,
       headers: {
@@ -41,6 +43,18 @@ export async function request<T>(opts: RequestOptions<T>): Promise<T> {
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
+
+  let res: Response;
+  try {
+    try {
+      res = await send();
+    } catch (err) {
+      // NPM reloads nginx after every host change, which can drop a request in flight (seen on
+      // 2.16, ~1% of requests during a reload). Reads are safe to repeat once; writes are not.
+      if (method !== 'GET' || controller.signal.aborted) throw err;
+      await new Promise((resolve) => setTimeout(resolve, RELOAD_RETRY_DELAY_MS));
+      res = await send();
+    }
   } catch {
     if (controller.signal.aborted) {
       throw new ApiError(

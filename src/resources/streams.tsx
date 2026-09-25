@@ -27,6 +27,7 @@ const target = (s: Stream) => `→ ${s.forwarding_host}:${s.forwarding_port}`;
 
 export const streams: HostDef<Stream, StreamInput> = {
   key: 'streams',
+  hostType: 'stream',
   api: streamApi,
   noun: 'streams',
   singular: 'stream',
@@ -46,12 +47,13 @@ export const streams: HostDef<Stream, StreamInput> = {
       </>
     ),
   }),
-  Detail: ({ item, onToggle, onEdit, onDelete }) => (
+  Detail: ({ item, onToggle, onEdit, onDelete, onLogs }) => (
     <DetailPage
       titles={[title(item)]}
       subtitle={`${streamProtocols(item)} ${target(item)}`}
       onEdit={onEdit}
       onDelete={onDelete}
+      onLogs={onLogs}
       deleteLabel="Delete stream">
       <StatusSection item={item} onToggle={onToggle} />
       <Section title="Forwarding">

@@ -175,7 +175,7 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
       {!wide && (
         <View style={[styles.card, styles.more, { backgroundColor: theme.backgroundElement }]}>
           {SECTIONS.filter((x) =>
-            ['/access-lists', '/audit-log', '/settings'].includes(x.match),
+            ['/access-lists', '/audit-log', '/logs', '/settings'].includes(x.match),
           ).map((x, i) => (
             <Pressable
               key={x.match}

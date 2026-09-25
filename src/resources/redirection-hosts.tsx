@@ -47,6 +47,7 @@ const title = (h: RedirectionHost) => h.domain_names[0] ?? `Redirection #${h.id}
 
 export const redirectionHosts: HostDef<RedirectionHost, RedirectionHostInput> = {
   key: 'redirection-hosts',
+  hostType: 'redirection',
   api: redirectionHostApi,
   noun: 'redirection hosts',
   singular: 'redirection host',
@@ -67,12 +68,13 @@ export const redirectionHosts: HostDef<RedirectionHost, RedirectionHostInput> = 
         </>
       ) : undefined,
   }),
-  Detail: ({ item, onToggle, onEdit, onDelete }) => (
+  Detail: ({ item, onToggle, onEdit, onDelete, onLogs }) => (
     <DetailPage
       titles={item.domain_names}
       subtitle={redirectionTarget(item)}
       onEdit={onEdit}
       onDelete={onDelete}
+      onLogs={onLogs}
       deleteLabel="Delete redirection host">
       <StatusSection item={item} onToggle={onToggle} />
       <Section title="Redirect">

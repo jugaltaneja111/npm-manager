@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { ApiError, SchemaError } from '@/api/errors';
 import { isAuthFailure, readableErrorMessage, request } from '@/api/http';
 import { healthSchema } from '@/api/schemas';
@@ -15,6 +17,26 @@ describe('request', () => {
       },
     });
     await expect(get()).resolves.toMatchObject({ version: { minor: 15 } });
+  });
+
+  it('repeats a read once when the connection drops (nginx reload), never a write', async () => {
+    const { calls } = mockFetch({
+      'GET /': [{ throws: new TypeError('other side closed') }, { body: { status: 'OK' } }],
+      'POST /tokens': { throws: new TypeError('other side closed') },
+    });
+    await expect(
+      request({ baseUrl: 'http://h:81', path: '/', schema: z.object({ status: z.string() }) }),
+    ).resolves.toEqual({ status: 'OK' });
+    await expect(
+      request({
+        baseUrl: 'http://h:81',
+        path: '/tokens',
+        method: 'POST',
+        body: {},
+        schema: z.any(),
+      }),
+    ).rejects.toMatchObject({ kind: 'network' });
+    expect(calls.map((c) => c.key)).toEqual(['GET /', 'GET /', 'POST /tokens']);
   });
 
   it('maps fetch failures to a readable network error', async () => {

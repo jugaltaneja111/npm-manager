@@ -62,6 +62,12 @@ All paths below are relative to `<server>/api`. The server address is whatever t
   - `GET /api/logs/sources`
   - `GET /api/logs/tail?type=system|letsencrypt|host&host_type=proxy|redirection|dead|stream&host_id=&channel=access|error&lines=1..1000&level=&search=`
   - `GET /api/nginx/proxy-hosts/:id/logs?type=access|error` → `{ logs: string }` (last 1000 lines).
+- **Dropped connections during nginx reloads:** NPM reloads nginx after every host change, which closes idle
+  kept-alive connections. A request sent on one at that moment fails with a closed socket (~1% of requests during
+  reloads with Node's fetch, zero with a fresh connection per request). Retried writes never hit "already in use",
+  so the dropped attempt never reached NPM. The app repeats **reads** once (`request()` in `src/api/http.ts`), and
+  React Query retries loads. Writes are not repeated, because on a phone that case can't be told apart from a reply
+  lost mid-request. The integration setup retries every request (see `jest.setup-integration.ts`).
 - Audit log sorting parameters were removed (the app never used them). Certbot is updated to 5.8.0; some DNS plugins changed.
 
 ## Errors

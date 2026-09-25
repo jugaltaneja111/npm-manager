@@ -20,11 +20,13 @@ export function ProxyHostDetail({
   onToggle,
   onEdit,
   onDelete,
+  onLogs,
 }: {
   host: ProxyHost;
   onToggle: (enabled: boolean) => void;
   onEdit: () => void;
   onDelete: () => void;
+  onLogs?: () => void;
 }) {
   return (
     <DetailPage
@@ -32,6 +34,7 @@ export function ProxyHostDetail({
       subtitle={`→ ${hostTarget(host)}`}
       onEdit={onEdit}
       onDelete={onDelete}
+      onLogs={onLogs}
       deleteLabel="Delete proxy host">
       <StatusSection item={host} onToggle={onToggle} />
       <Section title="Options">

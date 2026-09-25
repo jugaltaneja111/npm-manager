@@ -16,6 +16,7 @@ import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import type { Server } from '@/store/servers';
 import type { NpmSession } from '@/api/session';
+import { hostLogsHref } from '@/lib/sections';
 
 export default function ProxyHostScreen() {
   const active = useActiveSession();
@@ -61,6 +62,7 @@ function Detail({ server, session }: { server: Server; session: NpmSession }) {
             remove.mutate(host.id, { onSuccess: () => goBackOr('/proxy-hosts') }),
           )
         }
+        onLogs={() => router.push(hostLogsHref('proxy', host.id, hostTitle(host)))}
       />
     </>
   );

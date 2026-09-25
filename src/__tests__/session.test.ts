@@ -84,7 +84,8 @@ describe('NpmSession', () => {
     });
     const { session } = setup({ [tokenKey('s1')]: tokenJson('old', NOW + 20 * 60_000) });
     await expect(listCall(session)).rejects.toMatchObject({ kind: 'network' });
-    expect(calls.map((c) => c.key)).toEqual(['GET /tokens']);
+    // The refresh read is retried once (dropped connection), but no login is attempted.
+    expect(calls.map((c) => c.key)).toEqual(['GET /tokens', 'GET /tokens']);
   });
 
   it.each([

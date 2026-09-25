@@ -21,6 +21,8 @@ const ICONS = {
   notFound: { ios: 'nosign', android: 'block', glyph: '⊘' },
   certificate: { ios: 'checkmark.seal', android: 'verified', glyph: '✓' },
   accessList: { ios: 'person.badge.key', android: 'key', glyph: '⚿' },
+  logs: { ios: 'doc.text.magnifyingglass', android: 'article', glyph: '≡' },
+  refresh: { ios: 'arrow.clockwise', android: 'refresh', glyph: '↻' },
   auditLog: { ios: 'list.bullet.rectangle', android: 'history', glyph: '☰' },
   settings: { ios: 'gearshape', android: 'settings', glyph: '⚙' },
   sidebar: { ios: 'sidebar.left', android: 'left_panel_close', glyph: '◧' },

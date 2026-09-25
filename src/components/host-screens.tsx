@@ -13,6 +13,7 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 import { goBackOr } from '@/lib/navigation';
 import type { HostDef, HostItem } from '@/resources/types';
+import { hostLogsHref } from '@/lib/sections';
 
 import { ErrorView } from './error-view';
 import { NoServer } from './no-server';
@@ -94,6 +95,7 @@ function HostList({ def, ctx }: { def: AnyDef; ctx: Ctx }) {
           onToggle={(enabled) => toggle.mutate({ id: h.id, enabled })}
           onEdit={() => router.push(editHref(def.key, h.id))}
           onDelete={() => confirmRemove(h, clear)}
+          onLogs={() => router.push(hostLogsHref(def.hostType, h.id, def.title(h)))}
         />
       )}
       detailHref={(id) => detailHref(def.key, id)}
@@ -155,6 +157,7 @@ function HostDetail({ def, ctx }: { def: AnyDef; ctx: Ctx }) {
         onToggle={(enabled) => toggle.mutate({ id: item.id, enabled })}
         onEdit={edit}
         onDelete={() => confirmRemove(item, () => goBackOr(listHref(def.key)))}
+        onLogs={() => router.push(hostLogsHref(def.hostType, item.id, def.title(item)))}
       />
     </>
   );

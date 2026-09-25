@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import type { HostApi } from '@/api/host-resource';
+import type { HostType } from '@/api/hosts';
 import type { NpmSession } from '@/api/session';
 import type { RowDescription } from '@/components/resource-row';
 import type { FilterAccessors } from '@/lib/resource-filter';
@@ -15,6 +16,8 @@ export type HostItem = {
 export type HostDef<T extends HostItem, I extends object> = {
   /** Query key segment and route base, e.g. `redirection-hosts` → `/redirection-hosts`. */
   key: 'redirection-hosts' | 'dead-hosts' | 'streams';
+  /** NPM's host type, for the log viewer. */
+  hostType: HostType;
   api: HostApi<T, I>;
   /** Plural and singular, lower case: "redirection hosts" / "redirection host". */
   noun: string;
@@ -28,6 +31,7 @@ export type HostDef<T extends HostItem, I extends object> = {
     onToggle: (enabled: boolean) => void;
     onEdit: () => void;
     onDelete: () => void;
+    onLogs: () => void;
   }) => ReactElement;
   Form: (props: {
     serverId: string;

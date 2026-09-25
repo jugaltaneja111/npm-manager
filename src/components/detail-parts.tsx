@@ -15,6 +15,7 @@ export function DetailPage({
   children,
   onEdit,
   onDelete,
+  onLogs,
   deleteLabel,
   extraButtons,
 }: {
@@ -23,6 +24,8 @@ export function DetailPage({
   children: React.ReactNode;
   onEdit?: () => void;
   onDelete?: () => void;
+  /** Opens the host's access / error log (NPM 2.16+). */
+  onLogs?: () => void;
   deleteLabel?: string;
   extraButtons?: React.ReactNode;
 }) {
@@ -48,6 +51,7 @@ export function DetailPage({
       <View style={styles.buttons}>
         {extraButtons}
         {onEdit && <Button label="Edit" onPress={onEdit} />}
+        {onLogs && <Button label="View logs" onPress={onLogs} variant="secondary" />}
         {onDelete && (
           <Button label={deleteLabel ?? 'Delete'} onPress={onDelete} variant="destructive" />
         )}
