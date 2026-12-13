@@ -22,6 +22,7 @@ import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { usePicker, type PickerOption } from './form-controls';
+import { useErrorAnchor } from './form-scroll';
 import { Icon, type IconName } from './icon';
 
 /*
@@ -121,8 +122,9 @@ export function BoxField({
   children: React.ReactNode;
 }) {
   const theme = useTheme();
+  const anchor = useErrorAnchor(!!error);
   return (
-    <View style={styles.field}>
+    <View ref={anchor} style={styles.field}>
       {label ? <Text style={[styles.label, { color: theme.text }]}>{label}</Text> : null}
       {children}
       {hint && !error ? (
@@ -352,8 +354,9 @@ export function SubHeading({ children }: { children: string }) {
 
 export function Note({ children, tone }: { children: string; tone?: 'danger' }) {
   const theme = useTheme();
+  const anchor = useErrorAnchor<Text>(tone === 'danger');
   return (
-    <Text style={[styles.hint, { color: tone ? theme.danger : theme.textSecondary }]}>
+    <Text ref={anchor} style={[styles.hint, { color: tone ? theme.danger : theme.textSecondary }]}>
       {children}
     </Text>
   );

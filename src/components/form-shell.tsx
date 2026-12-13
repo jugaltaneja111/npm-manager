@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,6 +13,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { ErrorView } from './error-view';
+import { FormScrollView, useSubmitAttempt } from './form-scroll';
 import { Button, Field, formStyles, Section, useBoxedInput } from './form-controls';
 
 export const CERTIFICATE_BUSY_TEXT =
@@ -21,7 +21,8 @@ export const CERTIFICATE_BUSY_TEXT =
 
 /**
  * Scrollable form with NPM's error (if saving failed) and the submit button.
- * `onSubmit` should be RHF's handleSubmit(...) result; failures keep the form open.
+ * `onSubmit` should be RHF's handleSubmit(...) result; failures keep the form open and scroll to
+ * the first field with an error.
  */
 export function FormShell({
   children,
@@ -40,11 +41,10 @@ export function FormShell({
   busyText?: string;
 }) {
   const theme = useTheme();
+  const { attempt, attempted } = useSubmitAttempt();
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
+    <FormScrollView
+      attempt={attempt}
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.container}>
       {children}
@@ -58,11 +58,11 @@ export function FormShell({
       <View style={styles.buttons}>
         <Button
           label={submitting ? 'Saving…' : submitLabel}
-          onPress={onSubmit}
+          onPress={attempted(onSubmit)}
           disabled={submitting}
         />
       </View>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 
@@ -108,6 +108,7 @@ export function TextField<T extends FieldValues>({
         name={name as Path<T>}
         render={({ field }) => (
           <TextInput
+            ref={field.ref}
             placeholderTextColor={theme.placeholder}
             autoCapitalize="none"
             autoCorrect={false}

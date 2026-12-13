@@ -3,7 +3,12 @@ import { useQueries } from '@tanstack/react-query';
 import { listCertificates } from '@/api/certificates';
 import { HOST_TYPES, listHostSummaries, type HostType } from '@/api/hosts';
 import type { NpmSession } from '@/api/session';
-import { countHosts, expiringCertificates, type DashboardCounts } from '@/lib/dashboard';
+import {
+  countHosts,
+  expiringCertificates,
+  offlineHosts,
+  type DashboardCounts,
+} from '@/lib/dashboard';
 
 const hostTypes = Object.keys(HOST_TYPES) as HostType[];
 
@@ -28,9 +33,13 @@ export function useDashboard(serverId: string, session: NpmSession) {
           return [t, data ? countHosts(data as Parameters<typeof countHosts>[0]) : null];
         }),
       ) as Record<HostType, DashboardCounts[HostType] | null>;
+      const offline = hostTypes.flatMap((t, i) =>
+        offlineHosts(t, (hostResults[i].data ?? []) as Parameters<typeof countHosts>[0]),
+      );
       const certs = certResult.data as Parameters<typeof expiringCertificates>[0] | undefined;
       return {
         counts,
+        offline,
         certificateCount: certs?.length ?? null,
         expiring: certs ? expiringCertificates(certs) : null,
         error: results.find((r) => r.error)?.error ?? null,

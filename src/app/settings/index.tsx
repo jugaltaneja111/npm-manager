@@ -7,18 +7,26 @@ import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-
 import { getHealth, versionString } from '@/api/auth';
 import { describeError } from '@/api/errors';
 import { Row, Value } from '@/components/detail-parts';
-import { Section, ToggleRow } from '@/components/form-controls';
+import { Field, Section, Segmented, ToggleRow } from '@/components/form-controls';
 import { Icon } from '@/components/icon';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { authenticate, getLockMethod, type LockMethod } from '@/lib/biometrics';
 import { useActiveServer, useServers } from '@/store/servers';
-import { useSettings } from '@/store/settings';
+import { useSettings, type Appearance } from '@/store/settings';
+
+const APPEARANCES: { value: Appearance; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
 
 const inExpoGo = Constants.executionEnvironment === 'storeClient';
 
 export default function SettingsScreen() {
   const theme = useTheme();
+  const appearance = useSettings((s) => s.appearance);
+  const setAppearance = useSettings((s) => s.setAppearance);
   const lockEnabled = useSettings((s) => s.lockEnabled);
   const setLockEnabled = useSettings((s) => s.setLockEnabled);
   const serverCount = useServers((s) => s.servers.length);
@@ -69,6 +77,17 @@ export default function SettingsScreen() {
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.container}>
+      <Section title="Appearance">
+        <Field label="Theme">
+          <Segmented
+            options={APPEARANCES}
+            value={appearance}
+            onChange={setAppearance}
+            accessibilityLabel="Theme"
+          />
+        </Field>
+      </Section>
+
       <Section title="Security" footer={footer}>
         <ToggleRow
           label={label}

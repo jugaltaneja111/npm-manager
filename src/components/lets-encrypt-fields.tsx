@@ -14,6 +14,7 @@ import { useDnsProviders } from '@/hooks/use-certificates';
 import { useTheme } from '@/hooks/use-theme';
 
 import { Field, PickerRow, Segmented } from './form-controls';
+import { useErrorAnchor } from './form-scroll';
 import { TextField } from './form-shell';
 
 const CHALLENGES = [
@@ -61,6 +62,9 @@ export function LetsEncryptFields<T extends FieldValues>({
   const errorFor = (name: string) =>
     (errors as Record<string, { message?: string } | undefined>)[name]?.message;
 
+  const providerError = errorFor(names.provider);
+  const providerAnchor = useErrorAnchor<Text>(!!providerError);
+
   const providerOptions = [
     { value: '', label: 'Choose…' },
     ...(providers.data ?? []).map((p) => ({ value: p.id, label: p.name })),
@@ -91,8 +95,10 @@ export function LetsEncryptFields<T extends FieldValues>({
             }}
             disabled={!providers.data}
           />
-          {errorFor(names.provider) && (
-            <Text style={[styles.error, { color: theme.danger }]}>{errorFor(names.provider)}</Text>
+          {providerError && (
+            <Text ref={providerAnchor} style={[styles.error, { color: theme.danger }]}>
+              {providerError}
+            </Text>
           )}
           <TextField
             control={control}

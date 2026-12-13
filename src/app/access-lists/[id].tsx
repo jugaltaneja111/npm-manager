@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, Text } from 'react-native';
 
 import type { NpmSession } from '@/api/session';
 import { AccessListDetail } from '@/components/access-list-detail';
-import { ErrorView } from '@/components/error-view';
+import { ErrorView, StaleNotice } from '@/components/error-view';
 import { NoServer } from '@/components/no-server';
 import {
   confirmDeleteAccessList,
@@ -28,7 +28,13 @@ function Detail({ serverId, session }: { serverId: string; session: NpmSession }
   const list = query.data?.find((a) => a.id === id);
 
   if (query.isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (query.error) return <ErrorView error={query.error} />;
+  if (query.error && !query.data)
+    return (
+      <ErrorView
+        error={query.error}
+        actions={[{ label: 'Retry', onPress: () => void query.refetch() }]}
+      />
+    );
   if (!list) return <Text style={{ padding: 16 }}>This access list no longer exists.</Text>;
 
   const edit = () => router.push({ pathname: '/access-lists/edit/[id]', params: { id: list.id } });
@@ -53,6 +59,7 @@ function Detail({ serverId, session }: { serverId: string; session: NpmSession }
           )
         }
       />
+      <StaleNotice error={query.error} onRetry={() => void query.refetch()} />
     </>
   );
 }

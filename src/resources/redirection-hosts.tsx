@@ -24,6 +24,7 @@ import { useSaveWithCertificate } from '@/hooks/use-certificates';
 import { OfflineBadge, SslBadge } from '@/components/row-badges';
 import { Bool, SslFormSection } from '@/components/ssl-form-section';
 import { hostStatus, isOffline } from '@/lib/host-status';
+import { hostA11ySummary } from '@/lib/host-summary';
 import {
   HTTP_CODES,
   redirectionAccessors,
@@ -60,6 +61,13 @@ export const redirectionHosts: HostDef<RedirectionHost, RedirectionHostInput> = 
     subtitle: redirectionTarget(h),
     status: hostStatus(h),
     enabled: h.enabled,
+    a11ySummary: hostA11ySummary({
+      title: title(h),
+      extra: h.domain_names.length - 1,
+      detail: `redirects to ${h.forward_domain_name} with code ${h.forward_http_code}`,
+      status: hostStatus(h),
+      ssl: h.certificate_id > 0,
+    }),
     badges:
       h.certificate_id > 0 || isOffline(h) ? (
         <>

@@ -16,6 +16,7 @@ import { useSaveWithCertificate } from '@/hooks/use-certificates';
 import { OfflineBadge, SslBadge } from '@/components/row-badges';
 import { SslFormSection } from '@/components/ssl-form-section';
 import { hostStatus, isOffline } from '@/lib/host-status';
+import { hostA11ySummary } from '@/lib/host-summary';
 import {
   deadHostAccessors,
   deadHostDefaults,
@@ -44,6 +45,13 @@ export const deadHosts: HostDef<DeadHost, DeadHostInput> = {
     subtitle: 'Responds 404 Not Found',
     status: hostStatus(h),
     enabled: h.enabled,
+    a11ySummary: hostA11ySummary({
+      title: title(h),
+      extra: h.domain_names.length - 1,
+      detail: 'responds 404 Not Found',
+      status: hostStatus(h),
+      ssl: h.certificate_id > 0,
+    }),
     badges:
       h.certificate_id > 0 || isOffline(h) ? (
         <>

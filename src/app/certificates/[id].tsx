@@ -4,7 +4,7 @@ import { ActivityIndicator, Text } from 'react-native';
 
 import type { NpmSession } from '@/api/session';
 import { CertificateDetail } from '@/components/certificate-detail';
-import { ErrorView } from '@/components/error-view';
+import { ErrorView, StaleNotice } from '@/components/error-view';
 import { NoServer } from '@/components/no-server';
 import {
   confirmDeleteCertificate,
@@ -29,7 +29,13 @@ function Detail({ serverId, session }: { serverId: string; session: NpmSession }
   const cert = query.data?.find((c) => c.id === id);
 
   if (query.isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (query.error) return <ErrorView error={query.error} />;
+  if (query.error && !query.data)
+    return (
+      <ErrorView
+        error={query.error}
+        actions={[{ label: 'Retry', onPress: () => void query.refetch() }]}
+      />
+    );
   if (!cert) return <Text style={{ padding: 16 }}>This certificate no longer exists.</Text>;
 
   return (
@@ -45,6 +51,7 @@ function Detail({ serverId, session }: { serverId: string; session: NpmSession }
           )
         }
       />
+      <StaleNotice error={query.error} onRetry={() => void query.refetch()} />
     </>
   );
 }

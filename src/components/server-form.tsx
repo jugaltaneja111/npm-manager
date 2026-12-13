@@ -4,7 +4,6 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -20,6 +19,7 @@ import { forgetSession } from '@/api/session';
 import { isPlainHttp, normalizeBaseUrl } from '@/api/url';
 import { HttpWarningBadge } from '@/components/badge';
 import { Button, Field, Section } from '@/components/form-controls';
+import { FormScrollView, useSubmitAttempt } from '@/components/form-scroll';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTwoFactorPrompt } from '@/hooks/use-two-factor';
@@ -60,6 +60,7 @@ export function ServerForm({
   const upsert = useServers((s) => s.upsert);
   const remove = useServers((s) => s.remove);
   const promptTwoFactor = useTwoFactorPrompt();
+  const { attempt, attempted } = useSubmitAttempt();
   const [status, setStatus] = useState<TestStatus>({ state: 'idle' });
   // Token from "Test connection", reused on save (so a 2FA user isn't asked twice) only if the
   // address, email and typed password are unchanged. Held in memory only.
@@ -130,7 +131,7 @@ export function ServerForm({
   };
 
   const testConnection = async () => {
-    if (!(await trigger(['address', 'identity', 'password']))) return;
+    if (!(await trigger(['address', 'identity', 'password'], { shouldFocus: true }))) return;
     await signIn(getValues());
   };
 
@@ -182,9 +183,8 @@ export function ServerForm({
   });
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
+    <FormScrollView
+      attempt={attempt}
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.container}>
       <Section title="Server">
@@ -194,6 +194,7 @@ export function ServerForm({
             name="name"
             render={({ field }) => (
               <TextInput
+                ref={field.ref}
                 {...fieldProps('name')}
                 value={field.value}
                 onChangeText={field.onChange}
@@ -210,6 +211,7 @@ export function ServerForm({
             name="address"
             render={({ field }) => (
               <TextInput
+                ref={field.ref}
                 {...fieldProps('address')}
                 value={field.value}
                 onChangeText={field.onChange}
@@ -240,6 +242,7 @@ export function ServerForm({
             name="identity"
             render={({ field }) => (
               <TextInput
+                ref={field.ref}
                 {...fieldProps('identity')}
                 value={field.value}
                 onChangeText={field.onChange}
@@ -260,6 +263,7 @@ export function ServerForm({
             name="password"
             render={({ field }) => (
               <TextInput
+                ref={field.ref}
                 {...fieldProps('password')}
                 value={field.value}
                 onChangeText={field.onChange}
@@ -282,7 +286,7 @@ export function ServerForm({
       <View style={styles.buttons}>
         <Button
           label={status.state === 'testing' && !isSubmitting ? 'Testing…' : 'Test connection'}
-          onPress={testConnection}
+          onPress={attempted(testConnection)}
           disabled={status.state === 'testing' || isSubmitting}
           variant="secondary"
         />
@@ -300,12 +304,12 @@ export function ServerForm({
         )}
         <Button
           label={isSubmitting ? 'Signing in…' : isNew ? 'Add server' : 'Save changes'}
-          onPress={save}
+          onPress={attempted(save)}
           disabled={isSubmitting}
         />
         {!isNew && <Button label="Remove server" onPress={confirmDelete} variant="destructive" />}
       </View>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

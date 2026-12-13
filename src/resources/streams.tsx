@@ -1,15 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { View } from 'react-native';
 
 import type { Stream, StreamInput } from '@/api/schemas';
 import { streamApi } from '@/api/streams';
 import { ErrorView } from '@/components/error-view';
 import { DetailPage, Flag, Row, SslSection, StatusSection, Value } from '@/components/detail-parts';
 import { Section } from '@/components/form-controls';
+import { useErrorAnchor } from '@/components/form-scroll';
 import { FormShell, TextField, useSubmitState } from '@/components/form-shell';
 import { OfflineBadge, SslBadge, TextBadge } from '@/components/row-badges';
 import { Bool, SslFormSection } from '@/components/ssl-form-section';
 import { hostStatus, isOffline } from '@/lib/host-status';
+import { hostA11ySummary } from '@/lib/host-summary';
 import {
   streamAccessors,
   streamDefaults,
@@ -39,6 +42,12 @@ export const streams: HostDef<Stream, StreamInput> = {
     subtitle: target(s),
     status: hostStatus(s),
     enabled: s.enabled,
+    a11ySummary: hostA11ySummary({
+      title: title(s),
+      detail: `${streamProtocols(s)}, forwards to ${s.forwarding_host}:${s.forwarding_port}`,
+      status: hostStatus(s),
+      ssl: s.certificate_id > 0,
+    }),
     badges: (
       <>
         <TextBadge text={streamProtocols(s)} />
@@ -142,4 +151,11 @@ function StreamForm({
   );
 }
 
-const ErrorText = ({ text }: { text: string }) => <ErrorView error={new Error(text)} />;
+function ErrorText({ text }: { text: string }) {
+  const anchor = useErrorAnchor(true);
+  return (
+    <View ref={anchor}>
+      <ErrorView error={new Error(text)} />
+    </View>
+  );
+}

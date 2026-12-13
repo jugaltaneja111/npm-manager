@@ -16,6 +16,7 @@ import {
 import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { hostStatus, isOffline } from '@/lib/host-status';
+import { hostA11ySummary } from '@/lib/host-summary';
 import { hostTarget, hostTitle, proxyHostAccessors } from '@/lib/proxy-host-form';
 import { hostLogsHref } from '@/lib/sections';
 
@@ -34,7 +35,13 @@ export function describeProxyHost(h: ProxyHost): RowDescription {
     subtitle: `→ ${hostTarget(h)}`,
     status,
     enabled: h.enabled,
-    a11ySummary: `${hostTitle(h)}${extra > 0 ? ` and ${extra} more` : ''}, forwards to ${hostTarget(h)}, ${status}${h.certificate_id > 0 ? ', SSL' : ''}`,
+    a11ySummary: hostA11ySummary({
+      title: hostTitle(h),
+      extra,
+      detail: `forwards to ${hostTarget(h)}`,
+      status,
+      ssl: h.certificate_id > 0,
+    }),
     badges:
       h.certificate_id > 0 || h.access_list || isOffline(h) ? (
         <>

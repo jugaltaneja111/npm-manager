@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { goBackOr } from '@/lib/navigation';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 
-import { ErrorView } from '@/components/error-view';
+import { ErrorView, StaleNotice } from '@/components/error-view';
 import { NoServer } from '@/components/no-server';
 import { ProxyHostDetail } from '@/components/proxy-host-detail';
 import { hostTitle } from '@/lib/proxy-host-form';
@@ -27,12 +27,12 @@ export default function ProxyHostScreen() {
 function Detail({ server, session }: { server: Server; session: NpmSession }) {
   const theme = useTheme();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
-  const { host, isLoading, error, refetch } = useProxyHost(server.id, session, id);
+  const { host, data, isLoading, error, refetch } = useProxyHost(server.id, session, id);
   const toggle = useToggleProxyHost(server.id, session);
   const remove = useDeleteProxyHost(server.id, session);
 
   if (isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (error)
+  if (error && !data)
     return (
       <ErrorView error={error} actions={[{ label: 'Retry', onPress: () => void refetch() }]} />
     );
@@ -64,6 +64,7 @@ function Detail({ server, session }: { server: Server; session: NpmSession }) {
         }
         onLogs={() => router.push(hostLogsHref('proxy', host.id, hostTitle(host)))}
       />
+      <StaleNotice error={error} onRetry={() => void refetch()} />
     </>
   );
 }

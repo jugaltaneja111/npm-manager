@@ -20,7 +20,14 @@ function Edit({ serverId, session }: { serverId: string; session: NpmSession }) 
   const query = useAccessLists(serverId, session);
   const list = query.data?.find((a) => a.id === id);
   if (query.isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (query.error) return <ErrorView error={query.error} />;
+  // Only when there's nothing to edit: a failed background refresh must not discard typed input.
+  if (query.error && !query.data)
+    return (
+      <ErrorView
+        error={query.error}
+        actions={[{ label: 'Retry', onPress: () => void query.refetch() }]}
+      />
+    );
   if (!list) return <Text style={{ padding: 16 }}>This access list no longer exists.</Text>;
   return (
     <AccessListForm

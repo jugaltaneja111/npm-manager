@@ -42,7 +42,7 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   and form. `components/host-screens.tsx` turns a def into list/detail/new/edit screens, and the route files
   are one-liners. Proxy hosts, certificates and access lists have their own screens, but they use the same
   `ResourceList`, `detail-parts`, `FormShell`/`TextField`/`SslFormSection` and `use-resource` hooks.
-- `src/store/settings.ts` holds the lock setting (Keychain) and `locked` (memory only). `components/lock-gate.tsx`
+- `src/store/settings.ts` holds the lock and theme settings (Keychain) and `locked` (memory only). `components/lock-gate.tsx`
   sits over the whole app in the root layout.
 - `src/lib/sections.ts` lists the app sections, shared by the iPad sidebar and the iPhone dashboard links.
 - `src/lib/`: pure helpers: query client, dates, dashboard maths, and `proxy-host-form.ts` (zod form schema,
@@ -61,6 +61,14 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   `SymbolView` with an SF name), `PickerRow` uses `ActionSheetIOS` on iOS and a list dialog elsewhere,
   and the 2FA prompt uses `Alert.prompt` on iOS and `promptForText` (`TextPromptHost` in the root layout)
   elsewhere. `src/__tests__/android-fallbacks.test.tsx` runs these paths with `Platform.OS = 'android'`.
+- A failed background refetch must never replace what's on screen: edit and detail screens show a blocking `ErrorView`
+  only when `query.error && !query.data`. Detail screens add `StaleNotice`; edit forms stay mounted so typed input survives.
+  Don't use `keepPreviousData` across servers: it would show one server's hosts while acting on another.
+- Forms scroll with `FormScrollView` (`components/form-scroll.tsx`), which handles the iOS keyboard and scrolls to the first
+  field with an error. Wrap submit handlers in `attempted(...)`. `Field` and `BoxField` register themselves; anything else that
+  shows a validation error needs `useErrorAnchor`. Form screens need an opaque header (no large title), so offset 0 is the top.
+- Theme: always use `@/hooks/use-color-scheme` or `useTheme`, not React Native's `useColorScheme`, or the Settings choice
+  (`appearance`: system / light / dark) is ignored.
 - After saving or deleting, screens call `goBackOr(fallbackHref)` (`lib/navigation.ts`), never bare
   `router.back()`, because a form opened directly (deep link) has nothing to go back to.
 - Query keys per server: `proxy-hosts`, `redirection-hosts`, `dead-hosts`, `streams`, `certificates`

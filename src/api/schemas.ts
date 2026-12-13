@@ -44,6 +44,8 @@ export const hostSummarySchema = z.object({
   id: z.number(),
   enabled: z.boolean(),
   domain_names: z.array(z.string()).optional(),
+  /** Streams have a port instead of domains. */
+  incoming_port: z.number().optional(),
   certificate_id: z.union([z.number(), z.string()]).optional(),
   meta: hostMetaSchema.optional(),
 });

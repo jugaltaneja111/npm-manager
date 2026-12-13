@@ -17,9 +17,13 @@ export default function EditProxyHostScreen() {
 
 function Edit({ serverId, session }: { serverId: string; session: NpmSession }) {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
-  const { host, isLoading, error } = useProxyHost(serverId, session, id);
+  const { host, data, isLoading, error, refetch } = useProxyHost(serverId, session, id);
   if (isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (error) return <ErrorView error={error} />;
+  // Only when there's nothing to edit: a failed background refresh must not discard typed input.
+  if (error && !data)
+    return (
+      <ErrorView error={error} actions={[{ label: 'Retry', onPress: () => void refetch() }]} />
+    );
   if (!host) return <Text style={{ padding: 16 }}>Proxy host not found.</Text>;
   return (
     <ProxyHostForm

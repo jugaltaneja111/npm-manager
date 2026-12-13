@@ -1,14 +1,17 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { useEffect } from 'react';
+import { Appearance, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { LockGate } from '@/components/lock-gate';
 import { Sidebar, SidebarToggle } from '@/components/sidebar';
 import { TextPromptHost } from '@/components/text-prompt';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useIsWide } from '@/hooks/use-is-wide';
 import { queryClient } from '@/lib/query-client';
 import { useLayout } from '@/store/layout';
+import { useSettings } from '@/store/settings';
 
 /** Sections with list / detail / new / edit routes: [route base, plural title, singular title]. */
 const RESOURCES: [string, string, string][] = [
@@ -23,6 +26,12 @@ const modal = { presentation: 'modal', headerLargeTitle: false } as const;
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const appearance = useSettings((s) => s.appearance);
+  // Native parts (alerts, action sheets, keyboard, status bar) follow the chosen theme too.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    Appearance.setColorScheme(appearance === 'system' ? 'unspecified' : appearance);
+  }, [appearance]);
   const wide = useIsWide();
   const sidebarHidden = useLayout((s) => s.sidebarHidden);
   const showSidebar = wide && !sidebarHidden;

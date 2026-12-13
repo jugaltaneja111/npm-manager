@@ -1,4 +1,5 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, type Href } from 'expo-router';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -21,10 +22,13 @@ import { useIsWide } from '@/hooks/use-is-wide';
 import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { useTwoFactorPrompt } from '@/hooks/use-two-factor';
-import { EXPIRY_WARNING_DAYS, type HostCounts } from '@/lib/dashboard';
+import { EXPIRY_WARNING_DAYS, type HostCounts, type OfflineHost } from '@/lib/dashboard';
 import { HOST_TYPE_ROUTES, SECTIONS } from '@/lib/sections';
 import { useServers, type Server } from '@/store/servers';
 import { Icon } from '@/components/icon';
+
+/** A broken shared config can take every host down; don't bury the rest of the dashboard. */
+const MAX_OFFLINE_SHOWN = 5;
 
 export default function DashboardScreen() {
   const theme = useTheme();
@@ -79,7 +83,7 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
   const theme = useTheme();
   const wide = useIsWide();
   const promptTwoFactor = useTwoFactorPrompt();
-  const { counts, certificateCount, expiring, error, isLoading, isRefetching, refetch } =
+  const { counts, offline, certificateCount, expiring, error, isLoading, isRefetching, refetch } =
     useDashboard(server.id, session);
 
   const errorActions =
@@ -115,6 +119,8 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
       {error ? <ErrorView error={error} actions={errorActions} /> : null}
       {isLoading && <ActivityIndicator style={styles.loading} />}
 
+      <NeedsAttention hosts={offline} />
+
       <View style={styles.grid}>
         {(Object.keys(HOST_TYPES) as HostType[]).map((type) => (
           <HostCard
@@ -126,51 +132,56 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
         ))}
       </View>
 
-      <Pressable
-        onPress={() => router.push('/certificates')}
-        accessibilityRole="button"
-        accessibilityHint="Opens certificates"
-        style={({ pressed }) => [
-          styles.card,
-          { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 },
-        ]}>
-        <View style={styles.cardHeader}>
-          <Text style={[styles.cardTitle, { color: theme.textSecondary }]}>
-            SSL certificates{certificateCount !== null ? ` · ${certificateCount}` : ''}
-          </Text>
-          <Icon name="chevron" size={14} color={theme.textSecondary} />
-        </View>
-        {expiring === null ? (
-          <Text style={[styles.muted, { color: theme.textSecondary }]}>…</Text>
-        ) : expiring.length === 0 ? (
-          <Text style={[styles.muted, { color: theme.success }]}>
-            None expiring in the next {EXPIRY_WARNING_DAYS} days
-          </Text>
-        ) : (
-          expiring.map((c) => (
-            <View key={c.id} style={styles.certRow} accessible>
-              <View style={styles.certText}>
-                <Text style={[styles.certName, { color: theme.text }]} numberOfLines={1}>
-                  {c.nice_name || c.domain_names.join(', ')}
+      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Pressable
+          onPress={() => router.push('/certificates')}
+          accessibilityRole="button"
+          accessibilityHint="Opens certificates"
+          hitSlop={{ top: Spacing.three, left: Spacing.three, right: Spacing.three }}
+          style={({ pressed }) => [styles.certHeader, pressed && styles.pressed]}>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.cardTitle, { color: theme.textSecondary }]}>
+              SSL certificates{certificateCount !== null ? ` · ${certificateCount}` : ''}
+            </Text>
+            <Icon name="chevron" size={14} color={theme.textSecondary} />
+          </View>
+          {expiring === null ? (
+            <Text style={[styles.muted, { color: theme.textSecondary }]}>…</Text>
+          ) : expiring.length === 0 ? (
+            <Text style={[styles.muted, { color: theme.success }]}>
+              None expiring in the next {EXPIRY_WARNING_DAYS} days
+            </Text>
+          ) : null}
+        </Pressable>
+        {expiring?.map((c) => {
+          const name = c.nice_name || c.domain_names.join(', ');
+          const left =
+            c.daysLeft < 0
+              ? 'Expired'
+              : c.daysLeft === 0
+                ? 'Expires today'
+                : `${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'} left`;
+          return (
+            <Pressable
+              key={c.id}
+              onPress={() => router.push({ pathname: '/certificates/[id]', params: { id: c.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`${name}, ${left}`}
+              accessibilityHint="Opens the certificate"
+              style={({ pressed }) => [styles.itemRow, pressed && styles.pressed]}>
+              <View style={styles.itemText}>
+                <Text style={[styles.itemName, { color: theme.text }]} numberOfLines={1}>
+                  {name}
                 </Text>
                 <Text style={[styles.muted, { color: theme.textSecondary }]} numberOfLines={1}>
                   {c.domain_names.join(', ')}
                 </Text>
               </View>
-              <Badge
-                tone={c.daysLeft < 0 ? 'danger' : 'warning'}
-                label={
-                  c.daysLeft < 0
-                    ? 'Expired'
-                    : c.daysLeft === 0
-                      ? 'Expires today'
-                      : `${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'} left`
-                }
-              />
-            </View>
-          ))
-        )}
-      </Pressable>
+              <Badge tone={c.daysLeft < 0 ? 'danger' : 'warning'} label={left} />
+            </Pressable>
+          );
+        })}
+      </View>
 
       {!wide && (
         <View style={[styles.card, styles.more, { backgroundColor: theme.backgroundElement }]}>
@@ -196,6 +207,48 @@ function Dashboard({ server, session }: { server: Server; session: NpmSession })
         </View>
       )}
     </ScrollView>
+  );
+}
+
+/** Enabled hosts that nginx couldn't load, with its error; tapping opens the host. */
+function NeedsAttention({ hosts }: { hosts: OfflineHost[] }) {
+  const theme = useTheme();
+  const [expanded, setExpanded] = useState(false);
+  if (!hosts.length) return null;
+  const shown = expanded ? hosts : hosts.slice(0, MAX_OFFLINE_SHOWN);
+  return (
+    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Text style={[styles.cardTitle, { color: theme.danger }]} accessibilityRole="header">
+        Needs attention · {hosts.length}
+      </Text>
+      {shown.map((h) => (
+        <Pressable
+          key={`${h.type}-${h.id}`}
+          // Typed routes can't see this template path.
+          onPress={() => router.push(`${HOST_TYPE_ROUTES[h.type]}/${h.id}` as Href)}
+          accessibilityRole="button"
+          accessibilityLabel={`${h.title}, ${HOST_TYPES[h.type].label}, offline${h.error ? `, ${h.error}` : ''}`}
+          accessibilityHint="Opens the host"
+          style={({ pressed }) => [styles.itemRow, pressed && styles.pressed]}>
+          <View style={styles.itemText}>
+            <Text style={[styles.itemName, { color: theme.text }]} numberOfLines={1}>
+              {h.title}
+            </Text>
+            <Text style={[styles.muted, { color: theme.textSecondary }]} numberOfLines={2}>
+              {h.error ?? HOST_TYPES[h.type].label}
+            </Text>
+          </View>
+          <Badge tone="danger" label="Offline" />
+        </Pressable>
+      ))}
+      {hosts.length > shown.length && (
+        <Pressable onPress={() => setExpanded(true)} accessibilityRole="button" hitSlop={8}>
+          <Text style={[styles.stat, { color: theme.tint }]}>
+            Show {hosts.length - shown.length} more
+          </Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -279,7 +332,9 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   moreText: { flex: 1, fontSize: 17 },
-  certRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 4 },
-  certText: { flex: 1 },
-  certName: { fontSize: 15, fontWeight: '600' },
+  pressed: { opacity: 0.6 },
+  certHeader: { gap: Spacing.one },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44 },
+  itemText: { flex: 1 },
+  itemName: { fontSize: 15, fontWeight: '600' },
 });

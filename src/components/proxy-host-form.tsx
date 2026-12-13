@@ -7,7 +7,7 @@ import {
   type Control,
   type FieldErrors,
 } from 'react-hook-form';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ProxyHost } from '@/api/schemas';
 import type { NpmSession } from '@/api/session';
@@ -25,6 +25,7 @@ import {
 } from '@/lib/proxy-host-form';
 
 import { ErrorView } from './error-view';
+import { FormScrollView, useErrorAnchor, useSubmitAttempt } from './form-scroll';
 import { CERTIFICATE_BUSY_TEXT, useSubmitState } from './form-shell';
 import { Icon } from './icon';
 import { SslTab } from './ssl-tab';
@@ -94,6 +95,7 @@ export function ProxyHostForm({
     ...(accessLists.data ?? []).map((a) => ({ value: a.id, label: a.name })),
   ];
   const [tab, setTab] = useState<Tab>('details');
+  const { attempt, attempted } = useSubmitAttempt();
 
   const {
     control,
@@ -130,11 +132,8 @@ export function ProxyHostForm({
   );
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
+    <FormScrollView
+      attempt={attempt}
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.container}>
       <FormCard>
@@ -296,9 +295,9 @@ export function ProxyHostForm({
           )}
         </View>
 
-        <FormFooter onCancel={onCancel} onSave={submit} saving={isSubmitting} />
+        <FormFooter onCancel={onCancel} onSave={attempted(submit)} saving={isSubmitting} />
       </FormCard>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 
@@ -322,10 +321,11 @@ function LocationCard({
   const [advanced, setAdvanced] = useState(initiallyAdvanced);
   const err = errors.locations?.[index];
   const n = index + 1;
+  const pathAnchor = useErrorAnchor(!!err?.path);
 
   return (
     <View style={[styles.location, { borderColor: theme.inputBorder }]}>
-      <View style={styles.locationTop}>
+      <View ref={pathAnchor} style={styles.locationTop}>
         <View style={styles.flex}>
           <Controller
             control={control}

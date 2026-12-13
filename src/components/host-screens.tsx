@@ -15,7 +15,7 @@ import { goBackOr } from '@/lib/navigation';
 import type { HostDef, HostItem } from '@/resources/types';
 import { hostLogsHref } from '@/lib/sections';
 
-import { ErrorView } from './error-view';
+import { ErrorView, StaleNotice } from './error-view';
 import { NoServer } from './no-server';
 import { ResourceList } from './resource-list';
 
@@ -125,7 +125,7 @@ function HostDetail({ def, ctx }: { def: AnyDef; ctx: Ctx }) {
   const { Detail } = def;
 
   if (query.isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-  if (query.error)
+  if (query.error && !query.data)
     return (
       <ErrorView
         error={query.error}
@@ -159,6 +159,7 @@ function HostDetail({ def, ctx }: { def: AnyDef; ctx: Ctx }) {
         onDelete={() => confirmRemove(item, () => goBackOr(listHref(def.key)))}
         onLogs={() => router.push(hostLogsHref(def.hostType, item.id, def.title(item)))}
       />
+      <StaleNotice error={query.error} onRetry={() => void query.refetch()} />
     </>
   );
 }
@@ -191,7 +192,14 @@ function HostFormBody({ def, ctx, mode }: { def: AnyDef; ctx: Ctx; mode: 'new' |
 
   if (mode === 'edit') {
     if (query.isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
-    if (query.error) return <ErrorView error={query.error} />;
+    // Only when there's nothing to edit: a failed background refresh must not discard typed input.
+    if (query.error && !query.data)
+      return (
+        <ErrorView
+          error={query.error}
+          actions={[{ label: 'Retry', onPress: () => void query.refetch() }]}
+        />
+      );
     if (!item) return <Text style={{ padding: 16 }}>This {def.singular} no longer exists.</Text>;
   }
   return (

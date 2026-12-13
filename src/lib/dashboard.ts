@@ -2,6 +2,7 @@ import type { HostType } from '@/api/hosts';
 import type { Certificate, HostSummary } from '@/api/schemas';
 
 import { daysUntil, parseNpmDate } from './dates';
+import { isOffline } from './host-status';
 
 export type HostCounts = { total: number; enabled: number; disabled: number; offline: number };
 
@@ -11,10 +12,21 @@ export function countHosts(hosts: HostSummary[]): HostCounts {
   for (const h of hosts) {
     if (!h.enabled) continue;
     enabled++;
-    // NPM sets nginx_online=false when the generated config failed to load.
-    if (h.meta?.nginx_online === false) offline++;
+    if (isOffline(h)) offline++;
   }
   return { total: hosts.length, enabled, disabled: hosts.length - enabled, offline };
+}
+
+export type OfflineHost = { type: HostType; id: number; title: string; error: string | null };
+
+/** Enabled hosts whose nginx config failed to load, with nginx's error when NPM has one. */
+export function offlineHosts(type: HostType, hosts: HostSummary[]): OfflineHost[] {
+  return hosts.filter(isOffline).map((h) => ({
+    type,
+    id: h.id,
+    title: h.domain_names?.[0] ?? (h.incoming_port ? `Port ${h.incoming_port}` : `#${h.id}`),
+    error: h.meta?.nginx_err?.trim() || null,
+  }));
 }
 
 export type ExpiringCertificate = Certificate & { daysLeft: number };

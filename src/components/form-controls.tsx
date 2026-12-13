@@ -14,6 +14,8 @@ import {
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+import { useErrorAnchor } from './form-scroll';
+
 /** Grouped iOS-style section with an uppercase caption and an optional footer note. */
 export function Section({
   title,
@@ -51,8 +53,9 @@ export function Field({
   children: React.ReactNode;
 }) {
   const theme = useTheme();
+  const anchor = useErrorAnchor(!!error);
   return (
-    <View style={[styles.field, { borderBottomColor: theme.backgroundSelected }]}>
+    <View ref={anchor} style={[styles.field, { borderBottomColor: theme.backgroundSelected }]}>
       <View style={stacked ? styles.fieldStacked : styles.fieldRow}>
         <Text style={[styles.label, { color: stacked ? theme.textSecondary : theme.text }]}>
           {label}
