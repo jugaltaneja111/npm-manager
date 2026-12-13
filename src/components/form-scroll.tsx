@@ -1,7 +1,14 @@
 import { createContext, useContext, useEffect, useRef, useState, type RefObject } from 'react';
-import { ScrollView, View, type ScrollViewProps, type Text } from 'react-native';
+import {
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+  type ScrollViewProps,
+  type TextInstance,
+  type ViewInstance,
+} from 'react-native';
 
-type Anchor = RefObject<View | Text | null>;
+type Anchor = RefObject<ViewInstance | TextInstance | null>;
 
 /** The fields of one form that currently show an error. */
 function createAnchors() {
@@ -12,7 +19,7 @@ function createAnchors() {
       return () => void anchors.delete(anchor);
     },
     /** Calls back with the top of the highest field with an error, relative to `content`. */
-    findTopmost(content: View, onFound: (y: number) => void) {
+    findTopmost(content: ViewInstance, onFound: (y: number) => void) {
       let waiting = anchors.size;
       let top = Infinity;
       const done = () => {
@@ -36,7 +43,9 @@ function createAnchors() {
 const AnchorContext = createContext<ReturnType<typeof createAnchors> | null>(null);
 
 /** Put the returned ref on a field's view so a failed save can scroll to it. */
-export function useErrorAnchor<T extends View | Text = View>(hasError: boolean) {
+export function useErrorAnchor<T extends ViewInstance | TextInstance = ViewInstance>(
+  hasError: boolean,
+) {
   const anchors = useContext(AnchorContext);
   const ref = useRef<T>(null);
   useEffect(() => (hasError ? anchors?.register(ref) : undefined), [anchors, hasError]);
@@ -57,8 +66,8 @@ export function FormScrollView({
   ...props
 }: ScrollViewProps & { attempt: number }) {
   const [anchors] = useState(createAnchors);
-  const scroll = useRef<ScrollView>(null);
-  const content = useRef<View>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const content = useRef<ViewInstance>(null);
 
   // Fields register in their own effects, which React runs before this one.
   useEffect(() => {

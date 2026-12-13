@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { ActionSheetIOS } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import AccessListNew from '@/app/access-lists/new';
 import AuditLogScreen from '@/app/audit-log/index';
@@ -21,7 +22,9 @@ const server = {
   identity: 'me@example.com',
 };
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  <GestureHandlerRootView>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  </GestureHandlerRootView>
 );
 const at = (route: string, component: () => React.ReactElement) =>
   renderRouter(

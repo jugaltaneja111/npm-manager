@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
   type TextInputProps,
+  type TextInstance,
 } from 'react-native';
 import {
   Controller,
@@ -354,7 +355,7 @@ export function SubHeading({ children }: { children: string }) {
 
 export function Note({ children, tone }: { children: string; tone?: 'danger' }) {
   const theme = useTheme();
-  const anchor = useErrorAnchor<Text>(tone === 'danger');
+  const anchor = useErrorAnchor<TextInstance>(tone === 'danger');
   return (
     <Text ref={anchor} style={[styles.hint, { color: tone ? theme.danger : theme.textSecondary }]}>
       {children}

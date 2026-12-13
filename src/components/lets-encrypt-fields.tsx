@@ -6,7 +6,7 @@ import {
   type FieldValues,
   type Path,
 } from 'react-hook-form';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, type TextInstance } from 'react-native';
 
 import type { NpmSession } from '@/api/session';
 import { Spacing } from '@/constants/theme';
@@ -63,7 +63,7 @@ export function LetsEncryptFields<T extends FieldValues>({
     (errors as Record<string, { message?: string } | undefined>)[name]?.message;
 
   const providerError = errorFor(names.provider);
-  const providerAnchor = useErrorAnchor<Text>(!!providerError);
+  const providerAnchor = useErrorAnchor<TextInstance>(!!providerError);
 
   const providerOptions = [
     { value: '', label: 'Choose…' },

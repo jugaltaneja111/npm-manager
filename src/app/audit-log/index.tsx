@@ -90,7 +90,7 @@ function AuditLog({ serverId, session }: { serverId: string; session: NpmSession
             <Text style={[styles.note, styles.empty, { color: theme.textSecondary }]}>
               {search ? 'No entries match.' : 'No changes recorded yet.'}
             </Text>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <Entry
@@ -108,7 +108,7 @@ function AuditLog({ serverId, session }: { serverId: string; session: NpmSession
                 onPress={() => setPages((p) => p + 1)}
               />
             </View>
-          ) : null
+          ) : undefined
         }
       />
     </>

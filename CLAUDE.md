@@ -2,7 +2,7 @@
 
 # NPM Manager: project notes
 
-This is an iOS/iPadOS app (Expo SDK 57, expo-router, TypeScript strict) for managing one or more
+This is an iOS/iPadOS app (Expo SDK 58, expo-router, TypeScript strict) for managing one or more
 Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the verified API is in `docs/npm-api.md`.
 
 ## Hard rules
@@ -66,7 +66,10 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   Don't use `keepPreviousData` across servers: it would show one server's hosts while acting on another.
 - Forms scroll with `FormScrollView` (`components/form-scroll.tsx`), which handles the iOS keyboard and scrolls to the first
   field with an error. Wrap submit handlers in `attempted(...)`. `Field` and `BoxField` register themselves; anything else that
-  shows a validation error needs `useErrorAnchor`. Form screens need an opaque header (no large title), so offset 0 is the top.
+  shows a validation error needs `useErrorAnchor`. Form screens need a solid header, so offset 0 is the top:
+  iOS 26+ headers are see-through by default since SDK 58, so the root layout's `compact` options set `headerTransparent: false`
+  on form and detail screens. Section lists keep the system header and rely on `contentInsetAdjustmentBehavior="automatic"`.
+- Refs to RN components use the instance types (`ViewInstance`, `TextInstance`, `ScrollViewInstance`), not `View` / `Text` (RN 0.88 strict types).
 - Theme: always use `@/hooks/use-color-scheme` or `useTheme`, not React Native's `useColorScheme`, or the Settings choice
   (`appearance`: system / light / dark) is ignored.
 - After saving or deleting, screens call `goBackOr(fallbackHref)` (`lib/navigation.ts`), never bare
@@ -93,14 +96,16 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 - `Button` calls `onPress` without returning its promise, so a handler waiting on a dialog doesn't block
   the press (RNTL v14 awaits returned promises).
 - iPad layout is built in React (`Sidebar` in the root layout plus list/detail panes in `proxy-hosts/index`
-  when width ≥ 768), not with `expo-router/unstable-split-view`. That module is alpha in SDK 57, root-only, and
+  when width ≥ 768), not with `expo-router/unstable-split-view`. That module is alpha (checked in SDK 57), root-only, and
   its headers can't be customised (we need search bars and +/Edit buttons).
 - Proxy host detail screens read from the list query cache, so an optimistic toggle updates list and detail
   together. Mutations invalidate `['server', id]`, which also refreshes the dashboard.
 - Swipe rows use RNGH `ReanimatedSwipeable`. The root layout wraps everything in `GestureHandlerRootView`.
 - Jest runs two projects in `jest.config.js`: `unit` (default `npm test`) and `integration` (needs npm-test running).
 - `babel.config.js` is added explicitly, because Jest needs it to transform RN's Flow sources.
-- The unit Jest project uses the worklets resolver plus the Reanimated mock, and RNGH's `jestSetup`.
+- The unit Jest project mocks Worklets and Reanimated with the mocks they ship (`jest.setup.ts`), plus RNGH's `jestSetup`.
+  The project uses Reanimated's Jest resolver (it wraps the worklets one). Without it Reanimated's mock throws on load,
+  expo-router's testing library hides that, and rows fail with `isSharedValue is not a function`. Tests that render swipe rows need `GestureHandlerRootView` in their wrapper.
   `jest.setup-after-env.ts` raises timeouts for cold runs and filters one mock-only RNGH warning.
   RNTL v14's `render`/`fireEvent` are async, so always `await` them.
 - Server metadata lives in SecureStore rather than AsyncStorage, which avoids a dependency outside the stack. The list is tiny.

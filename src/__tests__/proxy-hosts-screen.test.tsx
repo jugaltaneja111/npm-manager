@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import ProxyHostsScreen from '@/app/proxy-hosts/index';
 import { queryClient } from '@/lib/query-client';
@@ -10,6 +11,24 @@ import { useServers } from '@/store/servers';
 
 import { makeHost } from './fixtures/proxy-host';
 import { deferred, mockFetch } from './test-utils';
+
+// Gesture Handler 3 ignores taps on the swipe actions until the row is open, and its mocks can't swipe. So rows
+// here are always open; phase4-screens.test.tsx renders the real component.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({
+  __esModule: true,
+  default: ({
+    children,
+    renderRightActions,
+  }: {
+    children: ReactNode;
+    renderRightActions: () => ReactNode;
+  }) => (
+    <>
+      {renderRightActions()}
+      {children}
+    </>
+  ),
+}));
 
 const server = {
   id: 'p1',
@@ -23,7 +42,9 @@ const hosts = [
 ];
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  <GestureHandlerRootView>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  </GestureHandlerRootView>
 );
 const renderList = () =>
   renderRouter({ 'proxy-hosts/index': ProxyHostsScreen }, { initialUrl: '/proxy-hosts', wrapper });

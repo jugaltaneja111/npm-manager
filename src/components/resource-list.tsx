@@ -121,7 +121,7 @@ export function ResourceList<T extends { id: number }>(props: ResourceListProps<
               ? `No ${props.noun} match.`
               : `No ${props.noun} yet.${props.newHref ? ' Tap + to add one.' : ''}`}
           </Text>
-        ) : null
+        ) : undefined
       }
       renderItem={({ item }) => (
         <ResourceRow

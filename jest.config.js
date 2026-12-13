@@ -10,8 +10,8 @@ module.exports = {
         '<rootDir>/node_modules/react-native-gesture-handler/jestSetup.js',
       ],
       setupFilesAfterEnv: ['<rootDir>/jest.setup-after-env.ts'],
-      // Worklets' resolver picks its non-native (JS) implementation under Jest.
-      resolver: 'react-native-worklets/jest/resolver',
+      // Reanimated's resolver picks its non-native (JS) implementation, which its mock needs to load.
+      resolver: 'react-native-reanimated/jest/resolver',
       moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
     },
     {

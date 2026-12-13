@@ -22,7 +22,12 @@ const RESOURCES: [string, string, string][] = [
   ['access-lists', 'Access Lists', 'Access List'],
 ];
 
-const modal = { presentation: 'modal', headerLargeTitle: false } as const;
+/**
+ * Compact, solid header: content starts below it. From iOS 26 headers are see-through by default, and
+ * FormScrollView needs offset 0 to be the top of the visible area.
+ */
+const compact = { headerLargeTitleEnabled: false, headerTransparent: false } as const;
+const modal = { presentation: 'modal', ...compact } as const;
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -52,14 +57,14 @@ export default function RootLayout() {
             {showSidebar && <Sidebar />}
             <View style={styles.fill}>
               {/* On iPad the sidebar already names the section, so titles stay compact. */}
-              <Stack screenOptions={{ headerLargeTitle: !wide }}>
+              <Stack screenOptions={{ headerLargeTitleEnabled: !wide }}>
                 <Stack.Screen name="index" options={section('Dashboard')} />
                 {RESOURCES.flatMap(([base, plural, singular]) => [
                   <Stack.Screen key={base} name={`${base}/index`} options={section(plural)} />,
                   <Stack.Screen
                     key={`${base}-id`}
                     name={`${base}/[id]`}
-                    options={{ title: singular, headerLargeTitle: false }}
+                    options={{ title: singular, ...compact }}
                   />,
                   <Stack.Screen
                     key={`${base}-new`}
@@ -75,7 +80,7 @@ export default function RootLayout() {
                 <Stack.Screen name="certificates/index" options={section('Certificates')} />
                 <Stack.Screen
                   name="certificates/[id]"
-                  options={{ title: 'Certificate', headerLargeTitle: false }}
+                  options={{ title: 'Certificate', ...compact }}
                 />
                 <Stack.Screen
                   name="certificates/new"
@@ -85,7 +90,7 @@ export default function RootLayout() {
                 <Stack.Screen name="logs/index" options={section('Logs')} />
                 <Stack.Screen
                   name="logs/[hostType]/[hostId]"
-                  options={{ title: 'Logs', headerLargeTitle: false }}
+                  options={{ title: 'Logs', ...compact }}
                 />
                 <Stack.Screen name="settings/index" options={section('Settings')} />
                 <Stack.Screen
