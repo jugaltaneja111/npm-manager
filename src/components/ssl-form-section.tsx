@@ -8,10 +8,11 @@ import {
 
 import type { NpmSession } from '@/api/session';
 import { useCertificateOptions } from '@/hooks/use-proxy-hosts';
-import { daysUntil, parseNpmDate } from '@/lib/dates';
+import { providerLabel } from '@/lib/certificate-form';
+import { daysUntil, formatNpmDateTime, parseNpmDate } from '@/lib/dates';
 import { NEW_CERTIFICATE } from '@/lib/form-fields';
 
-import { PickerRow, Section, ToggleRow } from './form-controls';
+import { PickerRow, Section, ToggleRow, type PickerOption } from './form-controls';
 import { LetsEncryptFields } from './lets-encrypt-fields';
 
 /**
@@ -98,14 +99,39 @@ export function useCertificatePickerOptions(
   }: { allowNew: boolean; newLabel?: string; currentId: number; currentName?: string },
 ) {
   const certs = useCertificateOptions(serverId, session);
-  const options = [
-    { value: 0, label: 'None' },
-    ...(allowNew ? [{ value: NEW_CERTIFICATE, label: newLabel }] : []),
+  const options: PickerOption<number>[] = [
+    {
+      value: 0,
+      label: 'None',
+      detail: 'This host will not use HTTPS',
+      icon: { name: 'shield', tone: 'textSecondary' },
+    },
+    ...(allowNew
+      ? [
+          {
+            value: NEW_CERTIFICATE,
+            label: newLabel,
+            detail: "with Let's Encrypt",
+            icon: { name: 'shield', tone: 'success' } as const,
+          },
+        ]
+      : []),
     ...(certs.data ?? []).map((c) => {
       const ms = parseNpmDate(c.expires_on);
       const days = ms !== null ? daysUntil(ms) : null;
       const suffix = days === null ? '' : days < 0 ? ' (expired)' : ` (${days}d left)`;
-      return { value: c.id, label: `${c.nice_name || c.domain_names.join(', ')}${suffix}` };
+      const title = c.nice_name || c.domain_names.join(', ');
+      const tone = days === null || days > 30 ? 'success' : days < 0 ? 'danger' : 'warning';
+      return {
+        value: c.id,
+        label: `${title}${suffix}`,
+        title,
+        detail:
+          ms === null
+            ? providerLabel(c)
+            : `${providerLabel(c)} — ${days! < 0 ? 'Expired' : 'Expires'}: ${formatNpmDateTime(c.expires_on)}`,
+        icon: { name: 'shield', tone } as const,
+      };
     }),
   ];
   // Keep the current selection visible even before the list has loaded.

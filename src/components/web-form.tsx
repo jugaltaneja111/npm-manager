@@ -1,6 +1,7 @@
 import { Children, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,7 +23,7 @@ import {
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-import { usePicker, type PickerOption } from './form-controls';
+import type { PickerOption } from './form-controls';
 import { useErrorAnchor } from './form-scroll';
 import { Icon, type IconName } from './icon';
 
@@ -219,7 +220,11 @@ export function BoxTextField<T extends FieldValues>({
   );
 }
 
-/** A dropdown-looking box; tapping opens the action sheet (iOS) or list dialog (Android). */
+/**
+ * Dropdown like NPM's: tapping the box opens the choices right below it, tapping it again closes them.
+ * The list is part of the form rather than a floating layer, so it needs no screen coordinates (unreliable
+ * inside an iPad sheet) and scrolls with the form.
+ */
 export function SelectBox<V extends string | number>({
   label,
   accessibilityLabel = label,
@@ -240,21 +245,27 @@ export function SelectBox<V extends string | number>({
   hint?: string;
 }) {
   const theme = useTheme();
-  const { show, dialog, current } = usePicker({ label, value, options, onChange });
+  const [opened, setOpened] = useState(false);
+  const open = opened && !disabled;
+  const selected = options.find((o) => o.value === value);
+  const current = selected ? (selected.title ?? selected.label) : '—';
   return (
     <BoxField label={label} error={error} hint={hint}>
       <Pressable
-        onPress={show}
+        onPress={() => {
+          Keyboard.dismiss();
+          setOpened(!open);
+        }}
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={`${accessibilityLabel}: ${current}`}
-        accessibilityHint="Opens a list of choices"
-        accessibilityState={{ disabled }}
+        accessibilityHint={open ? 'Closes the list of choices' : 'Opens a list of choices below'}
+        accessibilityState={{ disabled, expanded: open }}
         style={({ pressed }) => [
           styles.select,
           styles.inputBorder,
           {
-            borderColor: error ? theme.danger : theme.inputBorder,
+            borderColor: error ? theme.danger : open ? theme.tint : theme.inputBorder,
             backgroundColor: theme.background,
             opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
           },
@@ -267,7 +278,56 @@ export function SelectBox<V extends string | number>({
           <Icon name="chevronDown" size={16} color={theme.textSecondary} />
         </View>
       </Pressable>
-      {dialog}
+      {open ? (
+        <ScrollView
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          accessibilityRole="radiogroup"
+          accessibilityLabel={accessibilityLabel}
+          style={[
+            styles.choices,
+            styles.inputBorder,
+            { borderColor: theme.inputBorder, backgroundColor: theme.background },
+          ]}>
+          {options.map((o) => {
+            const title = o.title ?? o.label;
+            const isSelected = o.value === value;
+            return (
+              <Pressable
+                key={String(o.value)}
+                onPress={() => {
+                  setOpened(false);
+                  onChange(o.value);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={o.detail ? `${title}, ${o.detail}` : title}
+                style={({ pressed }) => [
+                  styles.choice,
+                  (isSelected || pressed) && { backgroundColor: theme.backgroundSelected },
+                ]}>
+                {o.icon ? <Icon name={o.icon.name} size={18} color={theme[o.icon.tone]} /> : null}
+                <View style={styles.choiceText}>
+                  <Text
+                    style={[
+                      styles.choiceTitle,
+                      o.detail ? styles.choiceTitleStrong : null,
+                      { color: theme.text },
+                    ]}>
+                    {title}
+                  </Text>
+                  {o.detail ? (
+                    <Text style={[styles.choiceDetail, { color: theme.textSecondary }]}>
+                      {o.detail}
+                    </Text>
+                  ) : null}
+                </View>
+                {isSelected ? <Icon name="check" size={16} color={theme.tint} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
     </BoxField>
   );
 }
@@ -508,6 +568,20 @@ const styles = StyleSheet.create({
   selectText: { flex: 1, fontSize: 17 },
   selectDivider: { width: 1, alignSelf: 'stretch', marginVertical: 10 },
   chevron: { width: 44, alignItems: 'center' },
+  // Long lists (DNS providers) scroll inside this height.
+  choices: { maxHeight: 340, flexGrow: 0 },
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two + 2,
+    minHeight: 46,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  choiceText: { flex: 1, gap: 2 },
+  choiceTitle: { fontSize: 16 },
+  choiceTitleStrong: { fontWeight: '600' },
+  choiceDetail: { fontSize: 14 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',

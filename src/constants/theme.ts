@@ -67,3 +67,6 @@ export const Spacing = {
 } as const;
 
 export const MaxContentWidth = 800;
+
+/** iPad sidebar. */
+export const SidebarWidth = 240;

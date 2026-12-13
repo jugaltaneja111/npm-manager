@@ -12,7 +12,7 @@ import {
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { Spacing } from '@/constants/theme';
-import { useIsWide } from '@/hooks/use-is-wide';
+import { useHasDetailPane } from '@/hooks/use-is-wide';
 import { useTheme } from '@/hooks/use-theme';
 import {
   filterAndSort,
@@ -43,7 +43,7 @@ export type ResourceListProps<T extends { id: number }> = {
   describe: (item: T) => RowDescription;
   actionsFor: (item: T, clearSelection: () => void) => RowAction[];
   onToggle?: (item: T, enabled: boolean) => void;
-  /** Right-hand pane on iPad. */
+  /** Right-hand pane on iPad, when there's room for it. */
   renderDetail: (item: T, clearSelection: () => void) => React.ReactNode;
   detailHref: (id: number) => Href;
   newHref?: Href;
@@ -59,7 +59,7 @@ export type ResourceListProps<T extends { id: number }> = {
 export function ResourceList<T extends { id: number }>(props: ResourceListProps<T>) {
   const { query, accessors, describe, actionsFor, onToggle, renderDetail } = props;
   const theme = useTheme();
-  const wide = useIsWide();
+  const split = useHasDetailPane();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [ssl, setSsl] = useState<SslFilter>('all');
@@ -73,9 +73,10 @@ export function ResourceList<T extends { id: number }>(props: ResourceListProps<
   );
   // On iPad keep something selected so the detail pane isn't empty.
   const selected =
-    (selectedId !== null && all?.find((h) => h.id === selectedId)) || (wide ? items[0] : undefined);
+    (selectedId !== null && all?.find((h) => h.id === selectedId)) ||
+    (split ? items[0] : undefined);
 
-  const open = (id: number) => (wide ? setSelectedId(id) : router.push(props.detailHref(id)));
+  const open = (id: number) => (split ? setSelectedId(id) : router.push(props.detailHref(id)));
 
   const list = (
     <FlatList
@@ -126,7 +127,7 @@ export function ResourceList<T extends { id: number }>(props: ResourceListProps<
       renderItem={({ item }) => (
         <ResourceRow
           row={describe(item)}
-          selected={wide && selected?.id === item.id}
+          selected={split && selected?.id === item.id}
           onPress={() => open(item.id)}
           onToggle={onToggle ? (on) => onToggle(item, on) : undefined}
           actions={actionsFor(item, clearSelection)}
@@ -158,7 +159,7 @@ export function ResourceList<T extends { id: number }>(props: ResourceListProps<
             : undefined,
         }}
       />
-      {wide ? (
+      {split ? (
         <View style={styles.split}>
           <View style={[styles.listPane, { borderRightColor: theme.backgroundSelected }]}>
             {list}

@@ -214,8 +214,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: Spacing.three,
   },
-  label: { fontSize: 17 },
-  rowValue: { flexShrink: 1, alignItems: 'flex-end' },
+  // In a narrow pane the label wraps first, so short values ("Off") stay whole.
+  label: { fontSize: 17, flexShrink: 1 },
+  rowValue: { flexShrink: 0, maxWidth: '65%', alignItems: 'flex-end' },
   value: { fontSize: 17, textAlign: 'right' },
   code: { fontFamily: Fonts?.mono, fontSize: 13, padding: Spacing.three },
   buttons: { gap: Spacing.three, marginTop: Spacing.four },

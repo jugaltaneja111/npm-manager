@@ -15,6 +15,7 @@ import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { useErrorAnchor } from './form-scroll';
+import type { IconName } from './icon';
 
 /** Grouped iOS-style section with an uppercase caption and an optional footer note. */
 export function Section({
@@ -142,7 +143,14 @@ export function Segmented<T extends string>({
   );
 }
 
-export type PickerOption<T> = { value: T; label: string };
+export type PickerOption<T> = {
+  value: T;
+  label: string;
+  /** For SelectBox, which has room for more: a shorter name, a second line and an icon. */
+  title?: string;
+  detail?: string;
+  icon?: { name: IconName; tone: 'success' | 'warning' | 'danger' | 'textSecondary' };
+};
 
 /**
  * Opens a list of choices: the native action sheet on iOS, our own list dialog elsewhere

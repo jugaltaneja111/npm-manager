@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isPlainHttp } from '@/api/url';
-import { Spacing } from '@/constants/theme';
+import { SidebarWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { SECTIONS } from '@/lib/sections';
 import { useLayout } from '@/store/layout';
@@ -11,8 +11,6 @@ import { useActiveServer } from '@/store/servers';
 
 import { HttpWarningBadge } from './badge';
 import { Icon } from './icon';
-
-export const SIDEBAR_WIDTH = 240;
 
 /** Shows or hides the iPad sidebar; also placed in the header while the sidebar is hidden. */
 export function SidebarToggle() {
@@ -105,7 +103,7 @@ export function Sidebar() {
 }
 
 const styles = StyleSheet.create({
-  sidebar: { width: SIDEBAR_WIDTH, borderRightWidth: StyleSheet.hairlineWidth },
+  sidebar: { width: SidebarWidth, borderRightWidth: StyleSheet.hairlineWidth },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',

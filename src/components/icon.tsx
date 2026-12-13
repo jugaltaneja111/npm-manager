@@ -19,6 +19,7 @@ const ICONS = {
   redirect: { ios: 'arrow.turn.up.right', android: 'turn_right', glyph: '↪' },
   stream: { ios: 'point.3.connected.trianglepath.dotted', android: 'hub', glyph: '⋈' },
   notFound: { ios: 'nosign', android: 'block', glyph: '⊘' },
+  shield: { ios: 'shield', android: 'shield', glyph: '⛨' },
   certificate: { ios: 'checkmark.seal', android: 'verified', glyph: '✓' },
   accessList: { ios: 'person.badge.key', android: 'key', glyph: '⚿' },
   logs: { ios: 'doc.text.magnifyingglass', android: 'article', glyph: '≡' },

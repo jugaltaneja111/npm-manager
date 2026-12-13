@@ -84,6 +84,7 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   BoxTextField, SelectBox, BoundSwitch, FormFooter) and `components/ssl-tab.tsx`. Tabs are Details / Custom
   Locations / SSL / gear (Advanced); a failed validation jumps to the first tab with an error and marks it red.
   A location's "Forward Hostname / IP" takes `host/path` like NPM's UI; `splitHostPath` splits it for the API.
+  `SelectBox` opens its choices in the form, right below the box, like NPM (user request); `PickerRow` still uses the action sheet.
   Redirection / 404 / stream forms still use the grouped iOS `Section` style.
 - Phase 5 build config: `eas.json` (development needs `expo-dev-client`, not installed; preview = internal/ad hoc,
   Android apk; production auto-increments, `appVersionSource: remote`). iOS ATS: `NSAllowsArbitraryLoads` only (user-approved: http to any address, e.g. `http://npm.home.lan`; adding
@@ -98,6 +99,8 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 - iPad layout is built in React (`Sidebar` in the root layout plus list/detail panes in `proxy-hosts/index`
   when width ≥ 768), not with `expo-router/unstable-split-view`. That module is alpha (checked in SDK 57), root-only, and
   its headers can't be customised (we need search bars and +/Edit buttons).
+  The detail pane only shows when it fits beside the sidebar (`useHasDetailPane`). In iPad portrait with the sidebar open
+  the list is full width and rows push the detail screen.
 - Proxy host detail screens read from the list query cache, so an optimistic toggle updates list and detail
   together. Mutations invalidate `['server', id]`, which also refreshes the dashboard.
 - Swipe rows use RNGH `ReanimatedSwipeable`. The root layout wraps everything in `GestureHandlerRootView`.

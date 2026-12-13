@@ -1,6 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { ActionSheetIOS } from 'react-native';
 
 import { NpmSession } from '@/api/session';
 import { ProxyHostForm } from '@/components/proxy-host-form';
@@ -68,16 +67,13 @@ describe('ProxyHostForm', () => {
       'POST /nginx/proxy-hosts': { status: 201, body: makeHost({ id: 9 }) },
       'GET /nginx/proxy-hosts': { body: [] },
     });
-    // The only picker used here is Scheme: choose "https".
-    jest
-      .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
-      .mockImplementation((_o, cb) => (cb as (i: number) => void)(1));
     await renderForm({ onDone });
     await fireEvent.changeText(
       screen.getByLabelText('Domain Names'),
       'New.example.com\nwww.example.com',
     );
     await fireEvent.press(screen.getByLabelText('Scheme: http'));
+    await fireEvent.press(screen.getByLabelText('https'));
     await fireEvent.changeText(screen.getByLabelText('Forward Hostname / IP'), '192.168.0.50');
     await fireEvent.changeText(screen.getByLabelText('Forward Port'), '3000');
     await fireEvent(screen.getByLabelText('Websockets Support'), 'valueChange', true);
