@@ -105,6 +105,8 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   together. Mutations invalidate `['server', id]`, which also refreshes the dashboard.
 - Swipe rows use RNGH `ReanimatedSwipeable`. The root layout wraps everything in `GestureHandlerRootView`.
 - Jest runs two projects in `jest.config.js`: `unit` (default `npm test`) and `integration` (needs npm-test running).
+- After changing dependencies, run `npx npm@10 install --package-lock-only` and check `npm ci` in a clean clone: this server's npm 9 can
+  write a lockfile that `npm ci` (used by the IPA workflow) rejects.
 - `babel.config.js` is added explicitly, because Jest needs it to transform RN's Flow sources.
 - The unit Jest project mocks Worklets and Reanimated with the mocks they ship (`jest.setup.ts`), plus RNGH's `jestSetup`.
   The project uses Reanimated's Jest resolver (it wraps the worklets one). Without it Reanimated's mock throws on load,
