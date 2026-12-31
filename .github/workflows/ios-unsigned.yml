@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-unsigned-${{ github.ref }}
+  group: ios-unsigned-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
