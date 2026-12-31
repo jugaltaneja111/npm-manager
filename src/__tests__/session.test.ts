@@ -102,9 +102,23 @@ describe('NpmSession', () => {
     ]);
   });
 
-  it('does not treat a generic 500 as an auth failure', async () => {
+  it('re-logs in once after a bare 500 Internal Error on a read (unverifiable token)', async () => {
     const { calls } = mockFetch({
-      'GET /nginx/proxy-hosts': npmError(500, 'Internal Error'),
+      'GET /nginx/proxy-hosts': [npmError(500, 'Internal Error'), { body: [] }],
+      'POST /tokens': loginOk,
+    });
+    const { session } = setup({ [tokenKey('s1')]: tokenJson('tampered', NOW + 10 * HOUR) });
+    await expect(listCall(session)).resolves.toEqual([]);
+    expect(calls.map((c) => c.key)).toEqual([
+      'GET /nginx/proxy-hosts',
+      'POST /tokens',
+      'GET /nginx/proxy-hosts',
+    ]);
+  });
+
+  it('does not treat a 500 with a specific reason as an auth failure', async () => {
+    const { calls } = mockFetch({
+      'GET /nginx/proxy-hosts': npmError(500, 'nginx: configuration file test failed'),
     });
     const { session } = setup({ [tokenKey('s1')]: tokenJson('ok', NOW + 10 * HOUR) });
     await expect(listCall(session)).rejects.toMatchObject({ status: 500, kind: 'http' });

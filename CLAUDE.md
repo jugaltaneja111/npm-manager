@@ -121,5 +121,6 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
 - Production runs NPM 2.16.0 (was 2.15.1), and the app must work with both. Per-location `access_list_id` is sent only when > 0 (2.15 rejects the key).
 - NPM 2.15 API quirks the client must handle (details in `docs/npm-api.md`): no 401s (expired → 400, malformed → 500,
   missing → 404), so refresh proactively from `expires`. `NpmSession.call` retries once after a fresh login on a real
-  auth 400/401, and concurrent failures share that login. A generic 500 is not treated as auth. 2FA goes through
+  auth 400/401, or on a read that gets a bare 500 Internal Error (unverifiable token). Concurrent failures share
+  that login. A 500 with a specific reason is not treated as auth, and writes are never retried on 500. 2FA goes through
   `POST /tokens/2fa`. Login `identity` must be the email. The audit log is capped at 100 rows with no paging.

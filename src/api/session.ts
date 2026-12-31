@@ -36,9 +36,16 @@ export class NpmSession {
       return await request({ ...opts, baseUrl: this.server.baseUrl, token });
     } catch (err) {
       // Token rejected despite looking valid: log in once more. NPM answers an expired token with an
-      // auth 400 (request not executed, safe to retry any method). A generic 500 is not treated as
-      // auth: certbot and nginx reloads also return 500, and NPM 2.17 rate-limits failed logins.
-      if (err instanceof ApiError && err.kind === 'auth') {
+      // auth 400 (request not executed, safe to retry any method), and a token it cannot verify
+      // (tampered, or NPM reinstalled with new keys) with a bare 500 "Internal Error". Certbot 500s
+      // carry a specific reason, so they are not treated as auth. Writes are never retried on 500.
+      const method = opts.method ?? 'GET';
+      const unverifiableToken =
+        err instanceof ApiError &&
+        err.status === 500 &&
+        err.message === 'Internal Error' &&
+        method === 'GET';
+      if (err instanceof ApiError && (err.kind === 'auth' || unverifiableToken)) {
         const fresh = await this.reauthenticate(token);
         return request({ ...opts, baseUrl: this.server.baseUrl, token: fresh });
       }
