@@ -15,7 +15,9 @@ function withAndroidReleaseSigning(config) {
     if (contents.includes(MARKER)) return cfg;
 
     if (!/signingConfigs\s*\{/.test(contents)) {
-      throw new Error('with-android-release-signing could not find signingConfigs in app/build.gradle');
+      throw new Error(
+        'with-android-release-signing could not find signingConfigs in app/build.gradle',
+      );
     }
 
     contents = contents.replace(
@@ -34,15 +36,16 @@ function withAndroidReleaseSigning(config) {
         }`,
     );
 
-    if (!/signingConfig\s+signingConfigs\.debug/.test(contents)) {
+    // Only the release build type. A bare `release { ... signingConfigs.debug` match would hit
+    // signingConfigs.release first and then rewrite the debug build type instead.
+    const releaseBuildType =
+      /(buildTypes\s*\{[\s\S]*?\brelease\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/;
+    if (!releaseBuildType.test(contents)) {
       throw new Error(
-        'with-android-release-signing could not find the release signingConfig in app/build.gradle',
+        'with-android-release-signing could not find the release buildType signingConfig',
       );
     }
-    contents = contents.replace(
-      /(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
-      '$1signingConfig signingConfigs.release',
-    );
+    contents = contents.replace(releaseBuildType, '$1signingConfig signingConfigs.release');
 
     contents += `
 

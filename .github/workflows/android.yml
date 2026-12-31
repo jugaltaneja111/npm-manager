@@ -105,7 +105,12 @@ jobs:
             exit 1
           fi
           APKSIGNER=$(ls -1 "$ANDROID_HOME"/build-tools/*/apksigner | sort | tail -n 1)
-          "$APKSIGNER" verify --print-certs "$APK"
+          CERTS=$("$APKSIGNER" verify --print-certs "$APK")
+          echo "$CERTS"
+          if echo "$CERTS" | grep -q 'CN=Android Debug'; then
+            echo "::error::The APK is signed with the debug keystore. Release signing did not apply."
+            exit 1
+          fi
           VERSION=$(node -p "require('./app.json').expo.version")
           cp "$APK" "NPMManager-${VERSION}-${{ github.run_number }}.apk"
           ls -lh *.apk
