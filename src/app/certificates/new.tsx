@@ -52,7 +52,7 @@ function RequestForm({
   const {
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<LetsEncryptFormInput, unknown, LetsEncryptFormOutput>({
     resolver: zodResolver(letsEncryptFormSchema),
     defaultValues: letsEncryptDefaults(),
@@ -69,6 +69,7 @@ function RequestForm({
       submitLabel="Request certificate"
       onSubmit={submit}
       submitting={isSubmitting}
+      dirty={isDirty && !isSubmitSuccessful}
       error={submitState.error}>
       <Section
         title="Domains"

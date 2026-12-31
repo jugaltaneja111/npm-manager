@@ -10,6 +10,7 @@ import {
   useSaveResource,
   useToggleResource,
 } from '@/hooks/use-resource';
+import { useLeaveOnServerSwitch } from '@/hooks/use-bound-server';
 import { useTheme } from '@/hooks/use-theme';
 import { goBackOr } from '@/lib/navigation';
 import type { HostDef, HostItem } from '@/resources/types';
@@ -119,6 +120,7 @@ export function HostDetailScreen<T extends HostItem, I extends object>({
 
 function HostDetail({ def, ctx }: { def: AnyDef; ctx: Ctx }) {
   const theme = useTheme();
+  useLeaveOnServerSwitch(listHref(def.key));
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const { query, toggle, confirmRemove } = useHostResource(def, ctx);
   const item = query.data?.find((h) => h.id === id);
@@ -179,6 +181,7 @@ export function HostFormScreen<T extends HostItem, I extends object>({
 }
 
 function HostFormBody({ def, ctx, mode }: { def: AnyDef; ctx: Ctx; mode: 'new' | 'edit' }) {
+  useLeaveOnServerSwitch(listHref(def.key));
   const params = useLocalSearchParams<{ id?: string }>();
   const { query } = useHostResource(def, ctx);
   const save = useSaveResource<unknown, object>(

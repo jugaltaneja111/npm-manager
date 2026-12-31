@@ -1,4 +1,5 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, focusManager } from '@tanstack/react-query';
+import { AppState, Platform } from 'react-native';
 
 import { ApiError, TwoFactorRequiredError } from '@/api/errors';
 
@@ -16,3 +17,12 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+/** Refetch stale queries when the app returns to the foreground. */
+export function bindQueryFocusToAppState() {
+  if (Platform.OS === 'web') return () => {};
+  const sub = AppState.addEventListener('change', (status) => {
+    focusManager.setFocused(status === 'active');
+  });
+  return () => sub.remove();
+}

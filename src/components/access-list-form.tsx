@@ -41,7 +41,7 @@ export function AccessListForm({
   const {
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<AccessListFormInput, unknown, AccessListFormOutput>({
     resolver: zodResolver(accessListFormSchema),
     defaultValues: accessListDefaults(list),
@@ -60,6 +60,7 @@ export function AccessListForm({
       submitLabel={list ? 'Save changes' : 'Create access list'}
       onSubmit={submit}
       submitting={isSubmitting}
+      dirty={isDirty && !isSubmitSuccessful}
       error={submitState.error}>
       <Section title="Details">
         <TextField

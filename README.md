@@ -13,7 +13,7 @@ The app signs in with your NPM email and password and handles tokens itself. You
 ## Run on your device (Expo Go)
 
 ```bash
-npm install
+npm ci
 npm run dev          # home Wi-Fi: phone loads from 192.168.0.19:8081
 npm run dev:mesh     # away: phone on Tailscale loads from 100.64.0.4:8081
 # or: npm run dev:tunnel
@@ -60,13 +60,29 @@ its QR code) and tap **Install**. A device registered later needs a new build.
 
 For Android, `npx eas-cli@latest build -p android --profile preview` produces an `.apk` you can install directly.
 
+### Android APK from GitHub Actions
+
+`.github/workflows/android.yml` builds a **release-signed APK** (`npx expo prebuild --platform android`, then
+`assembleRelease`). It runs on pull requests, pushes to `master`, and from the Actions tab. The workflow fails if
+any of these repository secrets is missing, and never falls back to the debug keystore:
+
+- `ANDROID_KEYSTORE_B64` (PKCS12 keystore, base64)
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS` (`agh-release`)
+- `ANDROID_KEY_PASSWORD`
+
+`versionCode` is the GitHub Actions run number. Download the APK from the workflow artifact.
+
 ### Sideloading without an Apple Developer account
 
 `.github/workflows/ios-unsigned.yml` builds an **unsigned `.ipa`** on a GitHub Actions Mac (Actions tab →
-"iOS unsigned IPA" → Run workflow, then download the artifact). Sideload it with SideStore, AltStore or Sideloadly,
-which sign it with your normal Apple ID. With a free Apple ID the app expires after 7 days (refresh to renew) and at most
-3 sideloaded apps can be active. macOS minutes are free on public repos. On private repos they come out of the monthly
-allowance at 10× the Linux rate.
+"iOS unsigned IPA" → Run workflow, then download the artifact). Sideload it with Flarestore, SideStore, AltStore
+or Sideloadly, which sign it with your normal Apple ID. With a free Apple ID the app expires after 7 days
+(refresh to renew) and at most 3 sideloaded apps can be active. macOS minutes are free on public repos. On
+private repos they come out of the monthly allowance at 10× the Linux rate.
+
+Pull requests and pushes to `master` run `.github/workflows/ci.yml`: `npm run check` on Linux, plus the
+integration tests against `docker/test-npm`.
 
 ### Networking in a standalone build
 

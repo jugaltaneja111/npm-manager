@@ -94,7 +94,7 @@ function StreamForm({
   const {
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<StreamFormInput, unknown, StreamFormOutput>({
     resolver: zodResolver(streamFormSchema),
     defaultValues: streamDefaults(item),
@@ -107,6 +107,7 @@ function StreamForm({
       submitLabel={item ? 'Save changes' : 'Create stream'}
       onSubmit={submit}
       submitting={isSubmitting}
+      dirty={isDirty && !isSubmitSuccessful}
       error={submitState.error}>
       <Section
         title="Forwarding"

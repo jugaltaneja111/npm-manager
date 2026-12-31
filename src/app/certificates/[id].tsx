@@ -12,6 +12,7 @@ import {
   useDeleteCertificate,
   useRenewCertificate,
 } from '@/hooks/use-certificates';
+import { useLeaveOnServerSwitch } from '@/hooks/use-bound-server';
 import { useActiveSession } from '@/hooks/use-session';
 import { certTitle } from '@/lib/certificate-form';
 
@@ -22,6 +23,7 @@ export default function CertificateScreen() {
 }
 
 function Detail({ serverId, session }: { serverId: string; session: NpmSession }) {
+  useLeaveOnServerSwitch('/certificates');
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const query = useCertificateDetails(serverId, session);
   const renew = useRenewCertificate(serverId, session);

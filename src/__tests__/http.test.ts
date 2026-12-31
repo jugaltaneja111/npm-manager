@@ -69,6 +69,36 @@ describe('request', () => {
     expect(err.issues.join(' ')).toMatch(/setup/);
   });
 
+  it('keeps the timeout running until the body is fully read', async () => {
+    jest.useFakeTimers();
+    const fetchMock = jest.fn((_input: string, init?: RequestInit) => {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        text: () =>
+          new Promise<string>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })),
+            );
+          }),
+      } as Response);
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const pending = request({
+      baseUrl,
+      path: '/',
+      schema: healthSchema,
+      timeoutMs: 50,
+    });
+    await Promise.resolve();
+    jest.advanceTimersByTime(60);
+    try {
+      await expect(pending).rejects.toMatchObject({ kind: 'timeout' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('sends the bearer token', async () => {
     const { calls } = mockFetch({
       'GET /': {
@@ -87,6 +117,8 @@ describe('isAuthFailure', () => {
     [400, 'Invalid verification code', true],
     [401, 'whatever', true],
     [400, "data must have required property 'forward_host'", false],
+    [400, 'data/token must be a string', false],
+    [500, 'Internal Error', false],
     [403, 'Permission Denied', false],
   ])('%i %s -> %p', (status, message, expected) => {
     expect(isAuthFailure(status, message)).toBe(expected);

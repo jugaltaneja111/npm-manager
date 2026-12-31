@@ -1,14 +1,38 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { describeError, SchemaError } from '@/api/errors';
+import { describeError, SchemaError, TwoFactorRequiredError } from '@/api/errors';
 import { Fonts, Spacing } from '@/constants/theme';
+import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { useTwoFactorPrompt } from '@/hooks/use-two-factor';
 
 type Action = { label: string; onPress: () => void };
 
+function useTwoFactorActions(error: unknown, onDone?: () => void): Action[] | null {
+  const active = useActiveSession();
+  const promptTwoFactor = useTwoFactorPrompt();
+  const queryClient = useQueryClient();
+  if (!(error instanceof TwoFactorRequiredError) || !active) return null;
+  return [
+    {
+      label: 'Enter code',
+      onPress: async () => {
+        const token = await promptTwoFactor(active.server.baseUrl, error.challengeToken);
+        if (!token) return;
+        await active.session.saveToken(token);
+        await queryClient.invalidateQueries({ queryKey: ['server', active.server.id] });
+        onDone?.();
+      },
+    },
+  ];
+}
+
 export function ErrorView({ error, actions = [] }: { error: unknown; actions?: Action[] }) {
   const theme = useTheme();
+  const twoFactor = useTwoFactorActions(error);
+  const shown = twoFactor ?? actions;
   return (
     <View
       style={[styles.box, { backgroundColor: theme.backgroundElement }]}
@@ -19,9 +43,9 @@ export function ErrorView({ error, actions = [] }: { error: unknown; actions?: A
           {error.issues.join('\n')}
         </Text>
       )}
-      {actions.length > 0 && (
+      {shown.length > 0 && (
         <View style={styles.actions}>
-          {actions.map((a) => (
+          {shown.map((a) => (
             <Pressable key={a.label} onPress={a.onPress} accessibilityRole="button" hitSlop={8}>
               <Text style={[styles.action, { color: theme.tint }]}>{a.label}</Text>
             </Pressable>
@@ -36,6 +60,7 @@ export function ErrorView({ error, actions = [] }: { error: unknown; actions?: A
 export function StaleNotice({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const twoFactor = useTwoFactorActions(error, onRetry);
   if (!error) return null;
   return (
     <View
@@ -52,9 +77,15 @@ export function StaleNotice({ error, onRetry }: { error: unknown; onRetry: () =>
           {describeError(error)}
         </Text>
       </View>
-      <Pressable onPress={onRetry} accessibilityRole="button" hitSlop={8}>
-        <Text style={[styles.action, { color: theme.tint }]}>Retry</Text>
-      </Pressable>
+      {twoFactor ? (
+        <Pressable onPress={twoFactor[0].onPress} accessibilityRole="button" hitSlop={8}>
+          <Text style={[styles.action, { color: theme.tint }]}>Enter code</Text>
+        </Pressable>
+      ) : (
+        <Pressable onPress={onRetry} accessibilityRole="button" hitSlop={8}>
+          <Text style={[styles.action, { color: theme.tint }]}>Retry</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

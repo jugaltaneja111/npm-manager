@@ -13,9 +13,9 @@ services:
     container_name: npm-test
     restart: unless-stopped
     ports:
-      - '8480:80'
-      - '8444:443'
-      - '8181:81' # admin UI + API
+      - '127.0.0.1:8480:80'
+      - '127.0.0.1:8444:443'
+      - '127.0.0.1:8181:81' # admin UI + API
     environment:
       DISABLE_IPV6: 'true'
     volumes:

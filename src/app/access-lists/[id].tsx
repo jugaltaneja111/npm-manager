@@ -11,6 +11,7 @@ import {
   useAccessLists,
   useDeleteAccessList,
 } from '@/hooks/use-access-lists';
+import { useLeaveOnServerSwitch } from '@/hooks/use-bound-server';
 import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -22,6 +23,7 @@ export default function AccessListScreen() {
 
 function Detail({ serverId, session }: { serverId: string; session: NpmSession }) {
   const theme = useTheme();
+  useLeaveOnServerSwitch('/access-lists');
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const query = useAccessLists(serverId, session);
   const remove = useDeleteAccessList(serverId, session);

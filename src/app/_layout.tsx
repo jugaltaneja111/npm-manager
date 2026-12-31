@@ -9,7 +9,7 @@ import { Sidebar, SidebarToggle } from '@/components/sidebar';
 import { TextPromptHost } from '@/components/text-prompt';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useIsWide } from '@/hooks/use-is-wide';
-import { queryClient } from '@/lib/query-client';
+import { bindQueryFocusToAppState, queryClient } from '@/lib/query-client';
 import { useLayout } from '@/store/layout';
 import { useSettings } from '@/store/settings';
 
@@ -37,6 +37,7 @@ export default function RootLayout() {
     if (Platform.OS === 'web') return;
     Appearance.setColorScheme(appearance === 'system' ? 'unspecified' : appearance);
   }, [appearance]);
+  useEffect(() => bindQueryFocusToAppState(), []);
   const wide = useIsWide();
   const sidebarHidden = useLayout((s) => s.sidebarHidden);
   const showSidebar = wide && !sidebarHidden;

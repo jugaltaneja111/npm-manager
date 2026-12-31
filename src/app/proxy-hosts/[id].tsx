@@ -12,6 +12,7 @@ import {
   useProxyHost,
   useToggleProxyHost,
 } from '@/hooks/use-proxy-hosts';
+import { useLeaveOnServerSwitch } from '@/hooks/use-bound-server';
 import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import type { Server } from '@/store/servers';
@@ -26,6 +27,7 @@ export default function ProxyHostScreen() {
 
 function Detail({ server, session }: { server: Server; session: NpmSession }) {
   const theme = useTheme();
+  useLeaveOnServerSwitch('/proxy-hosts');
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const { host, data, isLoading, error, refetch } = useProxyHost(server.id, session, id);
   const toggle = useToggleProxyHost(server.id, session);

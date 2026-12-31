@@ -7,6 +7,7 @@ import { AccessListForm } from '@/components/access-list-form';
 import { ErrorView } from '@/components/error-view';
 import { NoServer } from '@/components/no-server';
 import { useAccessLists } from '@/hooks/use-access-lists';
+import { useLeaveOnServerSwitch } from '@/hooks/use-bound-server';
 import { useActiveSession } from '@/hooks/use-session';
 
 export default function EditAccessListScreen() {
@@ -16,6 +17,7 @@ export default function EditAccessListScreen() {
 }
 
 function Edit({ serverId, session }: { serverId: string; session: NpmSession }) {
+  useLeaveOnServerSwitch('/access-lists');
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const query = useAccessLists(serverId, session);
   const list = query.data?.find((a) => a.id === id);

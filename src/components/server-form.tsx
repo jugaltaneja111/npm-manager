@@ -16,18 +16,25 @@ import { getHealth, login, versionString } from '@/api/auth';
 import { describeError, TwoFactorRequiredError } from '@/api/errors';
 import type { TokenResponse } from '@/api/schemas';
 import { forgetSession } from '@/api/session';
-import { isPlainHttp, normalizeBaseUrl } from '@/api/url';
+import { isPlainHttp, isPublicPlainHttp, normalizeBaseUrl } from '@/api/url';
 import { HttpWarningBadge } from '@/components/badge';
 import { Button, Field, Section } from '@/components/form-controls';
 import { FormScrollView, useSubmitAttempt } from '@/components/form-scroll';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTwoFactorPrompt } from '@/hooks/use-two-factor';
+import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes';
 import { queryClient } from '@/lib/query-client';
-import { deleteServerSecrets, passwordKey, secureStore, tokenKey } from '@/storage/secrets';
+import {
+  deleteServerSecrets,
+  passwordKey,
+  secretStorageLabel,
+  secureStore,
+  tokenKey,
+} from '@/storage/secrets';
 import { newServerId, useServers, type Server } from '@/store/servers';
 
-const makeSchema = (isNew: boolean) =>
+const makeSchema = (passwordRequired: boolean) =>
   z.object({
     name: z.string().trim().max(60, 'Keep the name under 60 characters'),
     address: z
@@ -36,8 +43,22 @@ const makeSchema = (isNew: boolean) =>
       .min(1, 'Enter the server address')
       .refine((v) => normalizeBaseUrl(v) !== null, 'That is not a valid address'),
     identity: z.string().trim().pipe(z.email('Enter the email you use to log in to NPM')),
-    password: isNew ? z.string().min(1, 'Enter your NPM password') : z.string(),
+    password: passwordRequired ? z.string().min(1, 'Enter your NPM password') : z.string(),
   });
+
+function confirmPublicHttp(baseUrl: string): Promise<boolean> {
+  if (!isPublicPlainHttp(baseUrl)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    Alert.alert(
+      'Connect over HTTP?',
+      `${baseUrl} is a public address and does not use HTTPS. The password and token would travel unencrypted. Continue anyway?`,
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Continue', style: 'destructive', onPress: () => resolve(true) },
+      ],
+    );
+  });
+}
 
 type FormValues = z.input<ReturnType<typeof makeSchema>>;
 
@@ -71,7 +92,7 @@ export function ServerForm({
     handleSubmit,
     trigger,
     getValues,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<FormValues>({
     resolver: zodResolver(makeSchema(isNew)),
     defaultValues: {
@@ -83,6 +104,8 @@ export function ServerForm({
   });
 
   const preview = normalizeBaseUrl(useWatch({ control, name: 'address' }) ?? '');
+  const addressChanged = !!server && !!preview && preview !== server.baseUrl;
+  useUnsavedChangesWarning(isDirty && !isSubmitting && !isSubmitSuccessful);
 
   const tokenKeyFor = (v: FormValues) =>
     `${normalizeBaseUrl(v.address)}|${v.identity.trim().toLowerCase()}|${v.password}`;
@@ -94,9 +117,20 @@ export function ServerForm({
   const signIn = async (v: FormValues): Promise<TokenResponse | null> => {
     const baseUrl = normalizeBaseUrl(v.address)!;
     const identity = v.identity.trim().toLowerCase();
-    const password = v.password || (server ? await secureStore.get(passwordKey(server.id)) : null);
+    const reuseSaved = !!server && server.baseUrl === baseUrl;
+    const password =
+      v.password || (reuseSaved ? await secureStore.get(passwordKey(server.id)) : null);
     if (!password) {
-      setStatus({ state: 'error', message: 'Enter your NPM password.' });
+      setStatus({
+        state: 'error',
+        message: addressChanged
+          ? 'Enter the password again because the server address changed.'
+          : 'Enter your NPM password.',
+      });
+      return null;
+    }
+    if (!(await confirmPublicHttp(baseUrl))) {
+      setStatus({ state: 'idle' });
       return null;
     }
 
@@ -145,6 +179,13 @@ export function ServerForm({
       isNew || server.baseUrl !== baseUrl || server.identity !== identity || !!v.password;
     let token: TokenResponse | null = null;
     if (authChanged) {
+      if (server && server.baseUrl !== baseUrl && !v.password) {
+        setStatus({
+          state: 'error',
+          message: 'Enter the password again because the server address changed.',
+        });
+        return;
+      }
       // Never save a login NPM hasn't accepted: sign in first (or reuse the matching test result).
       token = tested?.key === tokenKeyFor(v) ? tested.token : await signIn(v);
       if (!token) return;
@@ -268,7 +309,7 @@ export function ServerForm({
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
-                placeholder={isNew ? 'Required' : 'Saved · leave empty to keep'}
+                placeholder={isNew || addressChanged ? 'Required' : 'Saved · leave empty to keep'}
                 secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -279,8 +320,8 @@ export function ServerForm({
         </Field>
       </Section>
       <Text style={[styles.hintText, styles.hint, { color: theme.textSecondary }]}>
-        Use the email you sign in to Nginx Proxy Manager with. The password is kept in the iOS
-        Keychain on this device only.
+        Use the email you sign in to Nginx Proxy Manager with. The password is kept in the{' '}
+        {secretStorageLabel()} on this device only.
       </Text>
 
       <View style={styles.buttons}>

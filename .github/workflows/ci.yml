@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck, lint and unit tests
+        run: npm run check
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Start disposable NPM
+        run: docker compose -f docker/test-npm/docker-compose.yml up -d
+
+      - name: Wait for the admin API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8181/api/ >/dev/null; then
+              echo "npm-test is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "npm-test did not become ready."
+          docker compose -f docker/test-npm/docker-compose.yml logs
+          exit 1
+
+      - name: Seed the test instance
+        env:
+          TEST_NPM_URL: http://127.0.0.1:8181
+          TEST_NPM_EMAIL: admin@npm-test.local
+          TEST_NPM_PASSWORD: change-me-to-something-long
+        run: node scripts/seed-test-npm.ts
+
+      - name: Integration tests
+        env:
+          TEST_NPM_URL: http://127.0.0.1:8181
+          TEST_NPM_EMAIL: admin@npm-test.local
+          TEST_NPM_PASSWORD: change-me-to-something-long
+        run: npm run test:integration
+
+      - name: Stop NPM
+        if: always()
+        run: docker compose -f docker/test-npm/docker-compose.yml down -v

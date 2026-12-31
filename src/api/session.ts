@@ -22,6 +22,7 @@ type CallOptions<T> = Omit<RequestOptions<T>, 'baseUrl' | 'token'>;
 export class NpmSession {
   private cached: TokenResponse | null | undefined;
   private pending: Promise<string> | null = null;
+  private reauth: Promise<string> | null = null;
 
   constructor(
     readonly server: ServerAuth,
@@ -35,16 +36,10 @@ export class NpmSession {
       return await request({ ...opts, baseUrl: this.server.baseUrl, token });
     } catch (err) {
       // Token rejected despite looking valid: log in once more. NPM answers an expired token with an
-      // auth 400 (request not executed, safe to retry any method), and a token it can't verify (e.g.
-      // NPM reinstalled with new keys) with a bare 500. A 500 on a write may mean the write ran and
-      // then failed (certbot, nginx reload), so only reads are retried on 500.
-      const method = opts.method ?? 'GET';
-      if (
-        err instanceof ApiError &&
-        (err.kind === 'auth' || (err.status === 500 && method === 'GET'))
-      ) {
-        await this.clearToken();
-        const fresh = await this.getToken();
+      // auth 400 (request not executed, safe to retry any method). A generic 500 is not treated as
+      // auth: certbot and nginx reloads also return 500, and NPM 2.17 rate-limits failed logins.
+      if (err instanceof ApiError && err.kind === 'auth') {
+        const fresh = await this.reauthenticate(token);
         return request({ ...opts, baseUrl: this.server.baseUrl, token: fresh });
       }
       throw err;
@@ -67,6 +62,22 @@ export class NpmSession {
   async clearToken() {
     this.cached = null;
     await this.store.delete(tokenKey(this.server.id));
+  }
+
+  /**
+   * One re-login shared by every request that saw the same rejected token. Concurrent 400s wait
+   * for that login instead of each sending the password (NPM 2.17 rate-limits failed logins).
+   */
+  private reauthenticate(failedToken: string): Promise<string> {
+    this.reauth ??= (async () => {
+      const current = await this.loadToken();
+      if (current?.token && current.token !== failedToken) return current.token;
+      await this.clearToken();
+      return this.getToken();
+    })().finally(() => {
+      this.reauth = null;
+    });
+    return this.reauth;
   }
 
   private async obtainToken(): Promise<string> {

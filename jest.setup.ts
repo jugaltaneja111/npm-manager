@@ -3,6 +3,7 @@ jest.mock('expo-secure-store', () => {
   const map = new Map<string, string>();
   return {
     WHEN_UNLOCKED: 'WHEN_UNLOCKED',
+    WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'WHEN_UNLOCKED_THIS_DEVICE_ONLY',
     getItemAsync: jest.fn(async (k: string) => map.get(k) ?? null),
     setItemAsync: jest.fn(async (k: string, v: string) => void map.set(k, v)),
     deleteItemAsync: jest.fn(async (k: string) => void map.delete(k)),

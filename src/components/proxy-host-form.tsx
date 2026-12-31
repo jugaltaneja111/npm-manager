@@ -15,6 +15,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useSaveWithCertificate } from '@/hooks/use-certificates';
 import { useAccessListOptions, useSaveProxyHost } from '@/hooks/use-proxy-hosts';
 import { useTheme } from '@/hooks/use-theme';
+import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes';
 import {
   emptyLocation,
   formDefaults,
@@ -101,12 +102,13 @@ export function ProxyHostForm({
     control,
     handleSubmit,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<ProxyHostFormInput, unknown, ProxyHostFormOutput>({
     resolver: zodResolver(proxyHostFormSchema),
     defaultValues: formDefaults(host),
   });
   const locations = useFieldArray({ control, name: 'locations' });
+  useUnsavedChangesWarning(isDirty && !isSubmitting && !isSubmitSuccessful);
 
   const submit = handleSubmit(
     async (values) => {

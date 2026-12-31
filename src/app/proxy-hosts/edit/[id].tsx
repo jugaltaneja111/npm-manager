@@ -7,6 +7,7 @@ import { ErrorView } from '@/components/error-view';
 import { NoServer } from '@/components/no-server';
 import { ProxyHostForm } from '@/components/proxy-host-form';
 import { useProxyHost } from '@/hooks/use-proxy-hosts';
+import { useLeaveOnServerSwitch } from '@/hooks/use-bound-server';
 import { useActiveSession } from '@/hooks/use-session';
 
 export default function EditProxyHostScreen() {
@@ -16,6 +17,7 @@ export default function EditProxyHostScreen() {
 }
 
 function Edit({ serverId, session }: { serverId: string; session: NpmSession }) {
+  useLeaveOnServerSwitch('/proxy-hosts');
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const { host, data, isLoading, error, refetch } = useProxyHost(serverId, session, id);
   if (isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;

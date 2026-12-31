@@ -70,6 +70,7 @@ describe('log screens', () => {
     const { fetchMock } = mockFetch({
       'GET /logs/tail': [
         tail(['INFO    [Global   ] started', 'ERROR   [Nginx    ] test failed']),
+        tail(['ERROR   [Nginx    ] test failed']),
         tail(['Requesting a certificate for app.example.com']),
       ],
     });
@@ -83,11 +84,15 @@ describe('log screens', () => {
     await fireEvent.changeText(screen.getByLabelText('Filter lines'), 'nginx');
     expect(screen.queryByText('INFO    [Global   ] started')).toBeNull();
     expect(screen.getByText(/1 of 2 lines/)).toBeTruthy();
+    await waitFor(() =>
+      expect(urls(fetchMock).some((u) => u.searchParams.get('search') === 'nginx')).toBe(true),
+    );
 
     await fireEvent.changeText(screen.getByLabelText('Filter lines'), '');
     await fireEvent.press(screen.getByLabelText("Log: Let's Encrypt"));
     expect(await screen.findByText('Requesting a certificate for app.example.com')).toBeTruthy();
     expect(urls(fetchMock).map((u) => u.searchParams.get('type'))).toEqual([
+      'system',
       'system',
       'letsencrypt',
     ]);
@@ -127,5 +132,22 @@ describe('log screens', () => {
     await waitFor(() =>
       expect(screen.getByText(/need Nginx Proxy Manager 2\.16 or later/)).toBeTruthy(),
     );
+  });
+
+  it('keeps existing lines and shows a stale notice when a refresh fails', async () => {
+    mockFetch({
+      'GET /logs/tail': [
+        tail(['ERROR   [Nginx    ] test failed']),
+        { status: 500, body: { error: { code: 500, message: 'Internal Error' } } },
+      ],
+    });
+    await renderRouter(
+      { 'logs/index': LogsScreen, index: () => null },
+      { initialUrl: '/logs', wrapper },
+    );
+    expect(await screen.findByText('ERROR   [Nginx    ] test failed')).toBeTruthy();
+    await fireEvent(screen.getByLabelText('Live'), 'valueChange', true);
+    expect(await screen.findByText(/Couldn’t refresh/, {}, { timeout: 8000 })).toBeTruthy();
+    expect(screen.getByText('ERROR   [Nginx    ] test failed')).toBeTruthy();
   });
 });

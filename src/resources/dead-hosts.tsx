@@ -89,7 +89,7 @@ function DeadHostForm({
     control,
     handleSubmit,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<DeadHostFormInput, unknown, DeadHostFormOutput>({
     resolver: zodResolver(deadHostFormSchema),
     defaultValues: deadHostDefaults(item),
@@ -111,6 +111,7 @@ function DeadHostForm({
       onSubmit={submit}
       submitting={isSubmitting}
       busyText={withCert.requesting ? CERTIFICATE_BUSY_TEXT : undefined}
+      dirty={isDirty && !isSubmitSuccessful}
       error={submitState.error}>
       <Section
         title="Details"
