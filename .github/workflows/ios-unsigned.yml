@@ -1,13 +1,25 @@
-# Builds an unsigned .ipa for sideloading (SideStore, AltStore or Sideloadly re-sign it with your
-# Apple ID). No Apple Developer account or secrets needed. Run it from the Actions tab
-# ("iOS unsigned IPA" → Run workflow) or with `gh workflow run ios-unsigned.yml`.
+# Builds an unsigned .ipa for sideloading (Flarestore, SideStore, AltStore or Sideloadly re-sign
+# it with your Apple ID). No Apple Developer account or secrets needed. Run it from the Actions
+# tab ("iOS unsigned IPA" → Run workflow) or with `gh workflow run ios-unsigned.yml`.
 name: iOS unsigned IPA
 
 on:
   workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-unsigned-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: check
     runs-on: macos-26
     timeout-minutes: 60
     steps:

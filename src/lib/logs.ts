@@ -49,10 +49,18 @@ export function logsUnavailableReason(error: unknown): string | null {
   return null;
 }
 
-export const logQueryKey = (serverId: string, source: LogSource, lines: number) => [
+export const logQueryKey = (
+  serverId: string,
+  source: LogSource,
+  lines: number,
+  search = '',
+  level = '',
+) => [
   'server',
   serverId,
   'logs',
   source.type === 'host' ? `${source.hostType}-${source.hostId}-${source.channel}` : source.type,
   lines,
+  search,
+  level,
 ];

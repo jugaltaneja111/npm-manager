@@ -88,12 +88,9 @@ describe('NpmSession', () => {
     expect(calls.map((c) => c.key)).toEqual(['GET /tokens', 'GET /tokens']);
   });
 
-  it.each([
-    ['an auth 400', npmError(400, 'Token has expired')],
-    ['a 500 from a token NPM cannot verify', npmError(500, 'Internal Error')],
-  ])('re-logs in once and retries after %s', async (_, rejection) => {
+  it('re-logs in once and retries after an auth 400', async () => {
     const { calls } = mockFetch({
-      'GET /nginx/proxy-hosts': [rejection, { body: [] }],
+      'GET /nginx/proxy-hosts': [npmError(400, 'Token has expired'), { body: [] }],
       'POST /tokens': loginOk,
     });
     const { session } = setup({ [tokenKey('s1')]: tokenJson('revoked', NOW + 10 * HOUR) });
@@ -103,6 +100,38 @@ describe('NpmSession', () => {
       ['POST /tokens', undefined],
       ['GET /nginx/proxy-hosts', 'Bearer fresh'],
     ]);
+  });
+
+  it('re-logs in once after a bare 500 Internal Error on a read (unverifiable token)', async () => {
+    const { calls } = mockFetch({
+      'GET /nginx/proxy-hosts': [npmError(500, 'Internal Error'), { body: [] }],
+      'POST /tokens': loginOk,
+    });
+    const { session } = setup({ [tokenKey('s1')]: tokenJson('tampered', NOW + 10 * HOUR) });
+    await expect(listCall(session)).resolves.toEqual([]);
+    expect(calls.map((c) => c.key)).toEqual([
+      'GET /nginx/proxy-hosts',
+      'POST /tokens',
+      'GET /nginx/proxy-hosts',
+    ]);
+  });
+
+  it('does not treat a 500 with a specific reason as an auth failure', async () => {
+    const { calls } = mockFetch({
+      'GET /nginx/proxy-hosts': npmError(500, 'nginx: configuration file test failed'),
+    });
+    const { session } = setup({ [tokenKey('s1')]: tokenJson('ok', NOW + 10 * HOUR) });
+    await expect(listCall(session)).rejects.toMatchObject({ status: 500, kind: 'http' });
+    expect(calls.map((c) => c.key)).toEqual(['GET /nginx/proxy-hosts']);
+  });
+
+  it('does not treat a 400 that merely mentions token as auth', async () => {
+    const { calls } = mockFetch({
+      'GET /nginx/proxy-hosts': npmError(400, 'data/token must be a string'),
+    });
+    const { session } = setup({ [tokenKey('s1')]: tokenJson('ok', NOW + 10 * HOUR) });
+    await expect(listCall(session)).rejects.toMatchObject({ status: 400, kind: 'http' });
+    expect(calls.map((c) => c.key)).toEqual(['GET /nginx/proxy-hosts']);
   });
 
   it('surfaces wrong credentials without looping', async () => {
@@ -126,6 +155,21 @@ describe('NpmSession', () => {
     const err = await listCall(session).catch((e) => e);
     expect(err).toBeInstanceOf(TwoFactorRequiredError);
     expect(err.challengeToken).toBe('ch');
+  });
+
+  it('shares one re-login between concurrent auth failures', async () => {
+    const { calls } = mockFetch({
+      'GET /nginx/proxy-hosts': [
+        npmError(400, 'Token has expired'),
+        npmError(400, 'Token has expired'),
+        { body: [] },
+      ],
+      'POST /tokens': loginOk,
+    });
+    const { session } = setup({ [tokenKey('s1')]: tokenJson('revoked', NOW + 10 * HOUR) });
+    await Promise.all([listCall(session), listCall(session)]);
+    expect(calls.filter((c) => c.key === 'POST /tokens')).toHaveLength(1);
+    expect(calls.filter((c) => c.key === 'GET /nginx/proxy-hosts')).toHaveLength(4);
   });
 
   it('shares one login between concurrent requests', async () => {

@@ -10,7 +10,6 @@ import {
   View,
 } from 'react-native';
 
-import { TwoFactorRequiredError } from '@/api/errors';
 import { HOST_TYPES, type HostType } from '@/api/hosts';
 import type { NpmSession } from '@/api/session';
 import { Badge } from '@/components/badge';
@@ -21,7 +20,6 @@ import { useDashboard } from '@/hooks/use-dashboard';
 import { useIsWide } from '@/hooks/use-is-wide';
 import { useActiveSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { useTwoFactorPrompt } from '@/hooks/use-two-factor';
 import { EXPIRY_WARNING_DAYS, type HostCounts, type OfflineHost } from '@/lib/dashboard';
 import { HOST_TYPE_ROUTES, SECTIONS } from '@/lib/sections';
 import { useServers, type Server } from '@/store/servers';
@@ -82,31 +80,16 @@ function EmptyState() {
 function Dashboard({ server, session }: { server: Server; session: NpmSession }) {
   const theme = useTheme();
   const wide = useIsWide();
-  const promptTwoFactor = useTwoFactorPrompt();
   const { counts, offline, certificateCount, expiring, error, isLoading, isRefetching, refetch } =
     useDashboard(server.id, session);
 
-  const errorActions =
-    error instanceof TwoFactorRequiredError
-      ? [
-          {
-            label: 'Enter code',
-            onPress: async () => {
-              const token = await promptTwoFactor(server.baseUrl, error.challengeToken);
-              if (token) {
-                await session.saveToken(token);
-                void refetch();
-              }
-            },
-          },
-        ]
-      : [
-          { label: 'Retry', onPress: () => void refetch() },
-          {
-            label: 'Edit server',
-            onPress: () => router.push({ pathname: '/servers/[id]', params: { id: server.id } }),
-          },
-        ];
+  const errorActions = [
+    { label: 'Retry', onPress: () => void refetch() },
+    {
+      label: 'Edit server',
+      onPress: () => router.push({ pathname: '/servers/[id]', params: { id: server.id } }),
+    },
+  ];
 
   return (
     <ScrollView

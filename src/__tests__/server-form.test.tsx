@@ -99,6 +99,25 @@ describe('ServerForm', () => {
     expect(useServers.getState().servers).toEqual([]);
   });
 
+  it('requires the password again when the address changes', async () => {
+    const { fetchMock } = mockFetch({});
+    const existing = {
+      id: 'e1',
+      name: 'Old',
+      baseUrl: 'http://192.168.0.19:8181',
+      identity: 'me@example.com',
+    };
+    useServers.setState({ servers: [existing], activeId: 'e1' });
+    await render(<ServerForm server={existing} onDone={jest.fn()} />);
+    await fill('Address', '192.168.0.20:8181');
+    await fireEvent.press(screen.getByText('Save changes'));
+    expect(
+      await screen.findByText('Enter the password again because the server address changed.'),
+    ).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useServers.getState().servers[0].baseUrl).toBe('http://192.168.0.19:8181');
+  });
+
   it('renames a server without signing in again', async () => {
     const { fetchMock } = mockFetch({});
     const existing = {

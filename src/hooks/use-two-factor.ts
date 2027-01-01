@@ -22,7 +22,8 @@ function askForCode(message: string): Promise<string | null> {
       ],
       'plain-text',
       '',
-      'number-pad',
+      // Backup codes are 8-character hex, so a number pad cannot type them.
+      'ascii-capable',
     ),
   );
 }

@@ -11,6 +11,7 @@ import { Controller, type Control, type FieldValues, type Path } from 'react-hoo
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes';
 
 import { ErrorView } from './error-view';
 import { FormScrollView, useSubmitAttempt } from './form-scroll';
@@ -31,6 +32,7 @@ export function FormShell({
   submitting,
   error,
   busyText,
+  dirty = false,
 }: {
   children: React.ReactNode;
   submitLabel: string;
@@ -39,9 +41,12 @@ export function FormShell({
   error: unknown;
   /** Shown with a spinner while submitting (e.g. a certificate request that takes minutes). */
   busyText?: string;
+  /** Warn before leaving when the form has unsaved edits. */
+  dirty?: boolean;
 }) {
   const theme = useTheme();
   const { attempt, attempted } = useSubmitAttempt();
+  useUnsavedChangesWarning(dirty && !submitting);
   return (
     <FormScrollView
       attempt={attempt}

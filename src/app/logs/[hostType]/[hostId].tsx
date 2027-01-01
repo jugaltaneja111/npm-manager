@@ -4,11 +4,13 @@ import { Text } from 'react-native';
 import { HOST_TYPES, type HostType } from '@/api/hosts';
 import { LogViewer } from '@/components/log-viewer';
 import { NoServer } from '@/components/no-server';
+import { useLeaveOnServerSwitch } from '@/hooks/use-bound-server';
 import { useActiveSession } from '@/hooks/use-session';
 
 /** One host's nginx access / error log, opened from the host's detail screen. */
 export default function HostLogsScreen() {
   const active = useActiveSession();
+  useLeaveOnServerSwitch('/');
   const { hostType, hostId, title } = useLocalSearchParams<{
     hostType: string;
     hostId: string;

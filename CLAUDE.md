@@ -114,11 +114,13 @@ Nginx Proxy Manager instances. The full brief is in `docs/spec.md`, and the veri
   `jest.setup-after-env.ts` raises timeouts for cold runs and filters one mock-only RNGH warning.
   RNTL v14's `render`/`fireEvent` are async, so always `await` them.
 - Server metadata lives in SecureStore rather than AsyncStorage, which avoids a dependency outside the stack. The list is tiny.
-- A bare IP or host typed without a port gets `:81` (NPM's admin port). A dotted hostname without a scheme defaults to https.
+- A bare IP or host typed without a port gets `:81` (NPM's admin port). A dotted hostname defaults to https, including when a port is given (`npm.example.com:8443`).
 - Log viewer (NPM 2.16+ `/logs/tail`): `components/log-viewer.tsx`, routes `logs/index` (system / Let's Encrypt) and
   `logs/[hostType]/[hostId]` (from each host's "View logs"). Older servers answer 404 and the screen says so; non-admins get 403.
 - `request()` repeats a GET once after a dropped connection (nginx reloads close kept-alive sockets). Never repeat writes.
 - Production runs NPM 2.16.0 (was 2.15.1), and the app must work with both. Per-location `access_list_id` is sent only when > 0 (2.15 rejects the key).
 - NPM 2.15 API quirks the client must handle (details in `docs/npm-api.md`): no 401s (expired → 400, malformed → 500,
-  missing → 404), so refresh proactively from `expires`. `NpmSession.call` retries once after a fresh login on an auth 400 or any 500. 2FA goes through `POST /tokens/2fa`. Login `identity` must be
-  the email. The audit log is capped at 100 rows with no paging.
+  missing → 404), so refresh proactively from `expires`. `NpmSession.call` retries once after a fresh login on a real
+  auth 400/401, or on a read that gets a bare 500 Internal Error (unverifiable token). Concurrent failures share
+  that login. A 500 with a specific reason is not treated as auth, and writes are never retried on 500. 2FA goes through
+  `POST /tokens/2fa`. Login `identity` must be the email. The audit log is capped at 100 rows with no paging.

@@ -51,7 +51,9 @@ function PromptDialog({ request }: { request: PromptRequest }) {
             value={value}
             onChangeText={setValue}
             autoFocus
-            keyboardType="number-pad"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="ascii-capable"
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
             accessibilityLabel={request.title}

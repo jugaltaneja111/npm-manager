@@ -121,7 +121,7 @@ function RedirectionForm({
     control,
     handleSubmit,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<RedirectionFormInput, unknown, RedirectionFormOutput>({
     resolver: zodResolver(redirectionFormSchema),
     defaultValues: redirectionDefaults(item),
@@ -144,6 +144,7 @@ function RedirectionForm({
       onSubmit={submit}
       submitting={isSubmitting}
       busyText={withCert.requesting ? CERTIFICATE_BUSY_TEXT : undefined}
+      dirty={isDirty && !isSubmitSuccessful}
       error={submitState.error}>
       <Section
         title="Details"

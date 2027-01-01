@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -11,18 +11,19 @@ import {
   View,
 } from 'react-native';
 
-import { MAX_LOG_LINES, tailLog, type LogSource } from '@/api/logs';
+import { MAX_LOG_LINES, tailLog, type LogLevel, type LogSource } from '@/api/logs';
 import type { NpmSession } from '@/api/session';
 import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { filterLines, formatBytes, lineTone, logQueryKey, logsUnavailableReason } from '@/lib/logs';
 
-import { ErrorView } from './error-view';
+import { ErrorView, StaleNotice } from './error-view';
 import { Segmented } from './form-controls';
 import { Icon } from './icon';
 import { BoxInput } from './web-form';
 
 const LIVE_INTERVAL_MS = 5000;
+const SEARCH_DEBOUNCE_MS = 300;
 const LINE_OPTIONS = [
   { value: '200' as const, label: 'Last 200' },
   { value: String(MAX_LOG_LINES) as '1000', label: `Last ${MAX_LOG_LINES}` },
@@ -34,6 +35,12 @@ const NPM_SOURCES = [
 const CHANNELS = [
   { value: 'access' as const, label: 'Access' },
   { value: 'error' as const, label: 'Error' },
+];
+const LEVEL_OPTIONS = [
+  { value: 'all' as const, label: 'Any' },
+  { value: 'ERROR' as const, label: 'Error' },
+  { value: 'WARN' as const, label: 'Warn' },
+  { value: 'INFO' as const, label: 'Info' },
 ];
 
 /**
@@ -56,16 +63,34 @@ export function LogViewer({
   const [lines, setLines] = useState<'200' | '1000'>('200');
   const [live, setLive] = useState(false);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [level, setLevel] = useState<'all' | LogLevel>('all');
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const query = useQuery({
-    queryKey: logQueryKey(serverId, source, Number(lines)),
-    queryFn: () => tailLog(session, source, Number(lines)),
+    queryKey: logQueryKey(
+      serverId,
+      source,
+      Number(lines),
+      debouncedSearch,
+      source.type === 'system' && level !== 'all' ? level : '',
+    ),
+    queryFn: () =>
+      tailLog(session, source, Number(lines), {
+        search: debouncedSearch || undefined,
+        level: source.type === 'system' && level !== 'all' ? level : undefined,
+      }),
     refetchInterval: live ? LIVE_INTERVAL_MS : false,
     placeholderData: keepPreviousData,
   });
   const all = query.data?.lines ?? [];
   const shown = filterLines(all, search);
   const unavailable = logsUnavailableReason(query.error);
+  const showLines = !unavailable && shown.length > 0;
 
   const controls = (
     <View
@@ -85,8 +110,19 @@ export function LogViewer({
           <Segmented
             options={NPM_SOURCES}
             value={source.type}
-            onChange={(type) => setSource({ type })}
+            onChange={(type) => {
+              setSource({ type });
+              if (type !== 'system') setLevel('all');
+            }}
             accessibilityLabel="Log"
+          />
+        )}
+        {source.type === 'system' && (
+          <Segmented
+            options={LEVEL_OPTIONS}
+            value={level}
+            onChange={setLevel}
+            accessibilityLabel="Level"
           />
         )}
         <BoxInput
@@ -131,7 +167,7 @@ export function LogViewer({
 
   const empty = unavailable ? (
     <Text style={[styles.message, { color: theme.textSecondary }]}>{unavailable}</Text>
-  ) : query.error ? (
+  ) : query.error && !query.data ? (
     <View style={styles.controls}>
       <ErrorView
         error={query.error}
@@ -177,7 +213,7 @@ export function LogViewer({
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: theme.background }}
-        data={unavailable || query.error ? [] : [...shown].reverse()}
+        data={showLines ? [...shown].reverse() : []}
         keyExtractor={(_, i) => String(shown.length - i)}
         ListHeaderComponent={controls}
         stickyHeaderIndices={[0]}
@@ -194,6 +230,9 @@ export function LogViewer({
           );
         }}
       />
+      {query.error && query.data && !unavailable ? (
+        <StaleNotice error={query.error} onRetry={() => void query.refetch()} />
+      ) : null}
     </>
   );
 }
