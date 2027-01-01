@@ -115,7 +115,7 @@ jobs:
           cp "$APK" "NPMManager-${VERSION}-${{ github.run_number }}.apk"
           ls -lh *.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: NPMManager-release-apk
           path: '*.apk'
