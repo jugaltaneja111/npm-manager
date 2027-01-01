@@ -63,7 +63,7 @@ jobs:
           zip -qry "NPMManager-${VERSION}-unsigned.ipa" Payload
           ls -lh *.ipa
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: NPMManager-unsigned-ipa
           path: '*.ipa'
